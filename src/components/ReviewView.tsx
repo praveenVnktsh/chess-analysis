@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { winChance } from '../analysis';
-import type { StockfishEngine } from '../engine';
+import type { Engine } from '../engine';
 import { lookupOpening } from '../openings';
 import type { GameReview, MoveAnalysis, Score } from '../types';
 import { useElementSize, useViewportHeight } from '../hooks/useElementSize';
@@ -23,7 +23,7 @@ import { MAIA_ARROW } from './maiaUi';
 
 interface Props {
   review: GameReview;
-  getEngine: () => Promise<StockfishEngine>;
+  getEngine: () => Promise<Engine>;
   initialOrientation: 'white' | 'black';
   onNewGame: () => void;
   /** False while the review is hidden behind another mode (disables keyboard navigation). */

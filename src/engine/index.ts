@@ -7,6 +7,21 @@ import { SearchCollector } from './uci.ts';
 export interface AnalyzeOptions {
   depth?: number;
   multipv?: number;
+  /** Jump the queue (e.g. interactive exploration while a review is running). */
+  priority?: boolean;
+}
+
+/** What callers need from an engine: a single worker or a pool of them. */
+export interface Engine {
+  init(): Promise<void>;
+  analyze(fen: string, opts?: AnalyzeOptions): Promise<PositionEval>;
+  stop(): void;
+  terminate(): void;
+}
+
+export interface EngineConfig {
+  /** Transposition table size in MB (default 64). */
+  hash?: number;
 }
 
 export const DEFAULT_DEPTH = 18;
@@ -27,7 +42,12 @@ interface Job {
   reject: (err: Error) => void;
 }
 
-export class StockfishEngine {
+export class StockfishEngine implements Engine {
+  private readonly config: EngineConfig;
+  constructor(config: EngineConfig = {}) {
+    this.config = config;
+  }
+
   private worker: Worker | null = null;
   private initPromise: Promise<void> | null = null;
   private lineHandler: ((line: string) => void) | null = null;
@@ -73,7 +93,7 @@ export class StockfishEngine {
       this.lineHandler = (line) => {
         if (stage === 'uci' && line.startsWith('uciok')) {
           stage = 'ready';
-          this.send('setoption name Hash value 64');
+          this.send(`setoption name Hash value ${this.config.hash ?? 64}`);
           this.send(`setoption name MultiPV value ${DEFAULT_MULTIPV}`);
           this.currentMultipv = DEFAULT_MULTIPV;
           this.send('ucinewgame');
@@ -117,7 +137,9 @@ export class StockfishEngine {
     if (pending) return pending;
 
     const p = new Promise<PositionEval>((resolve, reject) => {
-      this.queue.push({ fen, depth, multipv, resolve, reject });
+      const job = { fen, depth, multipv, resolve, reject };
+      if (opts.priority) this.queue.unshift(job);
+      else this.queue.push(job);
       void this.pump();
     }).then(
       (res) => {
@@ -206,6 +228,8 @@ export class StockfishEngine {
   }
 }
 
-export function createEngine(): StockfishEngine {
-  return new StockfishEngine();
+export function createEngine(config?: EngineConfig): StockfishEngine {
+  return new StockfishEngine(config);
 }
+
+export { EnginePool, createEnginePool, defaultPoolSize } from './pool.ts';

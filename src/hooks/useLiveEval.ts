@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PositionEval } from '../types';
-import type { StockfishEngine } from '../engine';
+import type { Engine } from '../engine';
 
 export interface LiveEvalState {
   evaluation: PositionEval | null;
@@ -14,7 +14,7 @@ export interface LiveEvalState {
  * then starts. Results are cached per FEN and stale results are discarded.
  */
 export function useLiveEval(
-  getEngine: () => Promise<StockfishEngine>,
+  getEngine: () => Promise<Engine>,
   fen: string | null,
   enabled: boolean,
   depth = 16,
@@ -52,7 +52,7 @@ export function useLiveEval(
       if (my !== token.current) return; // superseded before we started
       busy.current = true;
       try {
-        const res = await engine.analyze(fen, { depth, multipv: 1 });
+        const res = await engine.analyze(fen, { depth, multipv: 1, priority: true });
         if (my === token.current) {
           cache.current.set(key, res);
           setState({ evaluation: res, loading: false, error: null });

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { reviewGame } from '../analysis';
-import type { StockfishEngine } from '../engine';
+import { loadCachedReview, saveCachedReview } from '../analysis/reviewCache';
+import { EnginePool } from '../engine';
 import { fetchGameByUrl, parsePgn } from '../import';
 import type { GameReview, ParsedGame } from '../types';
 import { useEngine } from '../hooks/useEngine';
@@ -11,9 +12,11 @@ import { ReviewView } from './ReviewView';
 type Phase =
   | { kind: 'load' }
   | { kind: 'analyzing'; game: ParsedGame }
-  | { kind: 'review'; review: GameReview };
+  | { kind: 'review'; review: GameReview; refining?: { done: number; total: number; depth: number } };
 
 const DEPTH_KEY = 'game-review:depth';
+/** Depth of the instant first pass; the chosen depth then refines it in the background. */
+const QUICK_DEPTH = 10;
 
 class CancelledError extends Error {}
 
@@ -38,7 +41,12 @@ export function ReviewMode({ active, request }: Props) {
   const [progress, setProgress] = useState({ done: 0, total: 0 });
   const [status, setStatus] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const { getEngine, killEngine, stopEngine } = useEngine();
+  const { getEngine, killEngine, stopEngine } = useEngine({ pool: true });
+
+  // Boot the worker pool up front so it is warm by the time a game is loaded.
+  useEffect(() => {
+    getEngine().catch(() => {});
+  }, [getEngine]);
   const runId = useRef(0);
 
   useEffect(() => {
@@ -57,18 +65,48 @@ export function ReviewMode({ active, request }: Props) {
       setStatus('Starting engine…');
       setPhase({ kind: 'analyzing', game });
       try {
-        const engine: StockfishEngine = await getEngine();
+        const cached = await loadCachedReview(game, depth);
+        if (id !== runId.current) return;
+        if (cached) {
+          setPhase({ kind: 'review', review: cached });
+          return;
+        }
+        const engine = await getEngine();
         if (id !== runId.current) return;
         setStatus('');
-        const evaluate = (fen: string) => {
-          if (id !== runId.current) return Promise.reject(new CancelledError('cancelled'));
-          return engine.analyze(fen, { depth, multipv: 2 });
-        };
-        const review = await reviewGame(game, evaluate, (done, total) => {
-          if (id === runId.current) setProgress({ done, total });
-        });
+        const concurrency = engine instanceof EnginePool ? engine.size : 1;
+        const run = (d: number, onProgress: (done: number, total: number) => void) =>
+          reviewGame(
+            game,
+            (fen) => {
+              if (id !== runId.current) return Promise.reject(new CancelledError('cancelled'));
+              return engine.analyze(fen, { depth: d, multipv: 2 });
+            },
+            (done, total) => {
+              if (id === runId.current) onProgress(done, total);
+            },
+            { concurrency },
+          );
+
+        // Pass 1: shallow, shows the full review almost immediately.
+        const quickDepth = Math.min(QUICK_DEPTH, depth);
+        const quick = await run(quickDepth, (done, total) => setProgress({ done, total }));
         if (id !== runId.current) return;
-        setPhase({ kind: 'review', review });
+        if (quickDepth >= depth) {
+          setPhase({ kind: 'review', review: quick });
+          void saveCachedReview(quick, depth);
+          return;
+        }
+        const total = game.moves.length + 1;
+        setPhase({ kind: 'review', review: quick, refining: { done: 0, total, depth } });
+
+        // Pass 2: the chosen depth, replacing the quick review in place when done.
+        const deep = await run(depth, (done, t) =>
+          setPhase((p) => (p.kind === 'review' && p.refining ? { ...p, refining: { done, total: t, depth } } : p)),
+        );
+        if (id !== runId.current) return;
+        setPhase({ kind: 'review', review: deep });
+        void saveCachedReview(deep, depth);
       } catch (e) {
         if (id !== runId.current || e instanceof CancelledError) return;
         console.error(e);
@@ -86,6 +124,7 @@ export function ReviewMode({ active, request }: Props) {
   }, [killEngine]);
 
   const newGame = useCallback(() => {
+    runId.current++; // abandon any background refinement
     stopEngine();
     setPhase({ kind: 'load' });
   }, [stopEngine]);
@@ -148,7 +187,14 @@ export function ReviewMode({ active, request }: Props) {
     return <AnalyzingView game={phase.game} done={progress.done} total={progress.total} depth={depth} status={status} onCancel={cancel} />;
   }
   if (phase.kind === 'review') {
+    const r = phase.refining;
     return (
+      <>
+      {r ? (
+        <div className="refine-pill" role="status">
+          Refining to depth {r.depth}… {Math.round((100 * r.done) / Math.max(1, r.total))}%
+        </div>
+      ) : null}
       <ReviewView
         key={phase.review.game.pgn}
         review={phase.review}
@@ -157,6 +203,7 @@ export function ReviewMode({ active, request }: Props) {
         onNewGame={newGame}
         active={active}
       />
+      </>
     );
   }
   return (

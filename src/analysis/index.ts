@@ -24,21 +24,34 @@ export function terminalEval(fen: string): PositionEval | undefined {
  * Review a full game: evaluates the start position and each position after a move
  * (each position exactly once), then classifies moves and summarises both players.
  */
+export interface ReviewOptions {
+  /** How many positions to evaluate at once (match the engine pool size). Default 1. */
+  concurrency?: number;
+}
+
 export async function reviewGame(
   game: ParsedGame,
   evaluate: (fen: string) => Promise<PositionEval>,
   onProgress?: (done: number, total: number) => void,
+  options: ReviewOptions = {},
 ): Promise<GameReview> {
   const fens = [game.startFen, ...game.moves.map((m) => m.fenAfter)];
   const total = fens.length;
   onProgress?.(0, total);
-  const evals: PositionEval[] = [];
-  for (let i = 0; i < fens.length; i++) {
-    const fen = fens[i];
-    const ev = terminalEval(fen) ?? (await evaluate(fen));
-    evals.push(ev.fen ? ev : { ...ev, fen });
-    onProgress?.(i + 1, total);
-  }
+  const evals: PositionEval[] = new Array(total);
+  let next = 0;
+  let done = 0;
+  const workerCount = Math.max(1, Math.min(total, Math.floor(options.concurrency ?? 1)));
+  const work = async () => {
+    while (next < total) {
+      const i = next++;
+      const fen = fens[i];
+      const ev = terminalEval(fen) ?? (await evaluate(fen));
+      evals[i] = ev.fen ? ev : { ...ev, fen };
+      onProgress?.(++done, total);
+    }
+  };
+  await Promise.all(Array.from({ length: workerCount }, work));
 
   const moves: MoveAnalysis[] = [];
   let stillInBook = true;
