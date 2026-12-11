@@ -8,6 +8,12 @@ import { useEngine } from '../hooks/useEngine';
 import { AnalyzingView } from './AnalyzingView';
 import { LoadPanel, USER_KEY } from './LoadPanel';
 import { ReviewView } from './ReviewView';
+import { Board } from './Board';
+import { EvalBar } from './EvalBar';
+import { PlayerPlate } from './PlayerPlate';
+import { BoardColumn, GameLayout, ReviewIcon, SidePanel, useBoardLayout } from './layout/Frame';
+import { useSettings } from '../hooks/useSettings';
+import type { ReactNode } from 'react';
 
 type Phase =
   | { kind: 'load' }
@@ -44,8 +50,14 @@ export function ReviewMode({ active, request }: Props) {
   const { getEngine, killEngine, stopEngine } = useEngine({ pool: true });
 
   // Boot the worker pool up front so it is warm by the time a game is loaded.
+  // Deferred a tick so React StrictMode's mount/unmount/mount in dev does not spawn a pool and
+  // terminate it mid-load: Chrome can leave those workers' script fetches pending, starving the
+  // 6-connections-per-host limit so the real pool never finishes loading ("Starting engine…" forever).
   useEffect(() => {
-    getEngine().catch(() => {});
+    const t = setTimeout(() => {
+      getEngine().catch(() => {});
+    }, 0);
+    return () => clearTimeout(t);
   }, [getEngine]);
   const runId = useRef(0);
 
@@ -183,18 +195,8 @@ export function ReviewMode({ active, request }: Props) {
     if (me && phase.review.game.headers.black?.toLowerCase() === me) orientation = 'black';
   }
 
-  if (phase.kind === 'analyzing') {
-    return <AnalyzingView game={phase.game} done={progress.done} total={progress.total} depth={depth} status={status} onCancel={cancel} />;
-  }
   if (phase.kind === 'review') {
-    const r = phase.refining;
     return (
-      <>
-      {r ? (
-        <div className="refine-pill" role="status">
-          Refining to depth {r.depth}… {Math.round((100 * r.done) / Math.max(1, r.total))}%
-        </div>
-      ) : null}
       <ReviewView
         key={phase.review.game.pgn}
         review={phase.review}
@@ -202,14 +204,71 @@ export function ReviewMode({ active, request }: Props) {
         initialOrientation={orientation}
         onNewGame={newGame}
         active={active}
+        refining={phase.refining}
       />
-      </>
+    );
+  }
+  if (phase.kind === 'analyzing') {
+    const g = phase.game;
+    return (
+      <ReviewShell fen={g.startFen} white={g.headers.white} black={g.headers.black} whiteElo={g.headers.whiteElo} blackElo={g.headers.blackElo}>
+        <AnalyzingView game={g} done={progress.done} total={progress.total} depth={depth} status={status} onCancel={cancel} />
+      </ReviewShell>
     );
   }
   return (
-    <div className="load-screen">
-      <LoadPanel depth={depth} onDepthChange={setDepth} onLoad={(g) => void startReview(g)} />
-      {error ? <div className="error global-error">{error}</div> : null}
-    </div>
+    <ReviewShell>
+      <div className="load-screen">
+        <LoadPanel depth={depth} onDepthChange={setDepth} onLoad={(g) => void startReview(g)} />
+        {error ? <div className="error global-error">{error}</div> : null}
+      </div>
+    </ReviewShell>
+  );
+}
+
+const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+/** Frame for the load / analyzing phases: a static board on the left, the content in the Game Review panel. */
+function ReviewShell({
+  fen = START_FEN,
+  white,
+  black,
+  whiteElo,
+  blackElo,
+  children,
+}: {
+  fen?: string;
+  white?: string;
+  black?: string;
+  whiteElo?: number;
+  blackElo?: number;
+  children: ReactNode;
+}) {
+  const [settings] = useSettings();
+  const layout = useBoardLayout(settings.showEvalBar);
+  return (
+    <GameLayout
+      layout={layout}
+      board={
+        <BoardColumn
+          layout={layout}
+          orientation="white"
+          top={<PlayerPlate color="b" name={black || 'Black'} rating={blackElo} fen={fen} />}
+          bottom={<PlayerPlate color="w" name={white || 'White'} rating={whiteElo} fen={fen} />}
+          evalBar={
+            settings.showEvalBar ? (
+              <EvalBar score={undefined} orientation="white" height={layout.boardSize} fen={fen} width={layout.barW} />
+            ) : null
+          }
+        >
+          <Board id="review-idle-board" fen={fen} orientation="white" width={layout.boardSize} />
+        </BoardColumn>
+      }
+      panel={
+        <SidePanel className="review-panel" icon={<ReviewIcon />} title="Game Review">
+          {children}
+        </SidePanel>
+      }
+    />
   );
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import './LoadPanel.css';
 import { fetchGameByUrl, fetchRecentGames, parsePgn } from '../import';
 import type { ChessComGameSummary, ParsedGame } from '../types';
 
@@ -74,15 +75,9 @@ export function LoadPanel({ depth, onDepthChange, onLoad }: Props) {
 
   return (
     <div className="load-panel">
-      <div className="lp-header">
-        <div className="lp-logo" aria-hidden>★</div>
-        <div>
-          <h1>Game Review</h1>
-          <p className="muted">Load a game to get move-by-move feedback, accuracy and key moments.</p>
-        </div>
-      </div>
+      <p className="lp-intro">Load a game to get move-by-move feedback, accuracy and key moments.</p>
 
-      <div className="tabs" role="tablist">
+      <div className="tabs lp-tabs" role="tablist">
         {(
           [
             ['pgn', 'PGN'],
@@ -122,7 +117,7 @@ export function LoadPanel({ depth, onDepthChange, onLoad }: Props) {
               spellCheck={false}
               rows={10}
             />
-            <button className="btn primary wide" type="submit" disabled={busy}>
+            <button className="cta-btn small" type="submit" disabled={busy}>
               {busy ? 'Loading…' : 'Review Game'}
             </button>
           </form>
@@ -143,7 +138,7 @@ export function LoadPanel({ depth, onDepthChange, onLoad }: Props) {
               spellCheck={false}
             />
             <p className="hint">Paste a link to a finished game (live or daily).</p>
-            <button className="btn primary wide" type="submit" disabled={busy}>
+            <button className="cta-btn small" type="submit" disabled={busy}>
               {busy ? 'Fetching game…' : 'Review Game'}
             </button>
           </form>
@@ -166,7 +161,7 @@ export function LoadPanel({ depth, onDepthChange, onLoad }: Props) {
                 spellCheck={false}
                 autoCapitalize="off"
               />
-              <button className="btn primary" type="submit" disabled={busy}>
+              <button className="btn primary lp-find" type="submit" disabled={busy}>
                 {busy ? 'Searching…' : 'Find games'}
               </button>
             </form>

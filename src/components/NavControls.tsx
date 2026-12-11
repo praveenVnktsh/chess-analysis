@@ -1,3 +1,6 @@
+import { IconBack, IconFirst, IconFlip, IconLast, IconNext, IconPrev } from './coach/icons';
+import './panel.css';
+
 interface Props {
   onFirst: () => void;
   onPrev: () => void;
@@ -13,27 +16,27 @@ interface Props {
 /** First / previous / next / last / flip controls (keyboard: ← → ↑ ↓, F). */
 export function NavControls({ onFirst, onPrev, onNext, onLast, onFlip, atStart, atEnd, exploring, onBackToGame }: Props) {
   return (
-    <div className="nav-controls">
+    <div className="gr-nav">
       {exploring ? (
-        <button type="button" className="btn back-btn" onClick={onBackToGame} title="Return to the game line">
-          ↩ Back to game
+        <button type="button" className="gr-btn gr-btn-gray gr-nav-back" onClick={onBackToGame} title="Return to the game line">
+          <IconBack /> Back to game
         </button>
       ) : null}
-      <div className="nav-buttons">
-        <button type="button" className="nav-btn" onClick={onFirst} disabled={atStart} title="First move (↑)" aria-label="First move">
-          ⏮
+      <div className="gr-nav-buttons">
+        <button type="button" className="gr-nav-btn" onClick={onFirst} disabled={atStart} title="First move (↑)" aria-label="First move">
+          <IconFirst />
         </button>
-        <button type="button" className="nav-btn" onClick={onPrev} disabled={atStart} title="Previous move (←)" aria-label="Previous move">
-          ◀
+        <button type="button" className="gr-nav-btn" onClick={onPrev} disabled={atStart} title="Previous move (←)" aria-label="Previous move">
+          <IconPrev />
         </button>
-        <button type="button" className="nav-btn" onClick={onNext} disabled={atEnd} title="Next move (→)" aria-label="Next move">
-          ▶
+        <button type="button" className="gr-nav-btn" onClick={onNext} disabled={atEnd} title="Next move (→)" aria-label="Next move">
+          <IconNext />
         </button>
-        <button type="button" className="nav-btn" onClick={onLast} disabled={atEnd} title="Last move (↓)" aria-label="Last move">
-          ⏭
+        <button type="button" className="gr-nav-btn" onClick={onLast} disabled={atEnd} title="Last move (↓)" aria-label="Last move">
+          <IconLast />
         </button>
-        <button type="button" className="nav-btn" onClick={onFlip} title="Flip board (F)" aria-label="Flip board">
-          ⇅
+        <button type="button" className="gr-nav-btn" onClick={onFlip} title="Flip board (F)" aria-label="Flip board">
+          <IconFlip />
         </button>
       </div>
     </div>

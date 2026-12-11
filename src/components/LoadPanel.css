@@ -1,0 +1,104 @@
+/* Load screen inside the Game Review panel */
+.load-screen { display: flex; flex-direction: column; gap: 12px; }
+.load-panel { display: flex; flex-direction: column; gap: 14px; }
+.lp-intro { margin: 0; color: #c3c2bf; font-size: 15px; line-height: 1.45; }
+
+.lp-tabs {
+  display: flex;
+  gap: 0;
+  margin: 0;
+  border: 0;
+  background: #1f1e1c;
+  border-radius: 6px;
+  padding: 3px;
+}
+.lp-tabs .tab {
+  flex: 1;
+  margin: 0;
+  padding: 9px 6px;
+  border: 0;
+  border-radius: 4px;
+  color: #989795;
+  font-size: 14px;
+  font-weight: 700;
+}
+.lp-tabs .tab:hover { color: #fff; }
+.lp-tabs .tab.active { background: #3c3a37; color: #fff; border: 0; }
+
+.load-panel .tab-body form { display: flex; flex-direction: column; gap: 12px; }
+.load-panel .pgn-input,
+.load-panel .text-input,
+.load-panel select {
+  width: 100%;
+  background: #1f1e1c;
+  border: 1px solid #3c3a37;
+  border-radius: 6px;
+  color: #fff;
+  padding: 11px 12px;
+  outline: none;
+  font-size: 15px;
+}
+.load-panel .pgn-input { min-height: 200px; font-size: 13px; resize: vertical; }
+.load-panel .pgn-input:focus,
+.load-panel .text-input:focus,
+.load-panel select:focus { border-color: #81b64c; }
+.load-panel .pgn-input::placeholder,
+.load-panel .text-input::placeholder { color: #6f6d6a; }
+.load-panel .hint { margin: 0; color: #989795; font-size: 13px; }
+
+.load-panel .user-form { flex-direction: row; gap: 8px; }
+.load-panel .user-form .text-input { flex: 1; min-width: 0; }
+.lp-find {
+  border-radius: 6px;
+  padding: 0 16px;
+  background: #81b64c;
+  box-shadow: 0 4px 0 #45753c;
+  font-size: 15px;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+.lp-find:hover:not(:disabled) { background: #a3d160; }
+
+/* recent games */
+.load-panel .game-list {
+  margin-top: 12px;
+  max-height: none;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #21201d;
+}
+.load-panel .game-row {
+  grid-template-columns: 26px 1fr 26px auto;
+  gap: 10px;
+  padding: 10px 12px;
+  background: transparent;
+  border-bottom: 1px solid #312e2b;
+  color: #fff;
+}
+.load-panel .game-row:nth-child(odd) { background: #262421; }
+.load-panel .game-row:hover { background: #3c3a37; }
+.load-panel .gr-name { font-size: 14px; }
+.load-panel .gr-rating,
+.load-panel .gr-meta { color: #989795; }
+.load-panel .gr-result.win { background: #81b64c; }
+.load-panel .gr-result.loss { background: #fa412d; }
+.load-panel .gr-result.draw { background: #77756e; }
+.load-panel .tc-icon { color: #81b64c; }
+
+.load-panel .depth-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid #3c3a37;
+  color: #c3c2bf;
+  font-size: 14px;
+  font-weight: 600;
+}
+.load-panel .depth-row select { width: auto; padding: 6px 10px; font-size: 14px; }
+.load-screen .error,
+.load-panel .error { margin: 0; }
+.load-screen .global-error { width: auto; }

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { MoveAnalysis } from '../types';
 import { ClassificationIcon } from './ClassificationIcon';
 import { numFor } from './chessUtils';
+import './panel.css';
 
 interface Props {
   moves: MoveAnalysis[];
@@ -20,14 +21,28 @@ export function MoveList({ moves, ply, onSelect, variation }: Props) {
   useEffect(() => {
     const box = scrollRef.current;
     if (!box) return;
-    const el = box.querySelector<HTMLElement>('.mv.active, .var-mv.active');
-    if (!el) {
-      if (ply === 0) box.scrollTop = 0;
-      return;
-    }
-    const top = el.offsetTop - box.offsetTop;
-    if (top < box.scrollTop + 8) box.scrollTop = Math.max(0, top - 40);
-    else if (top + el.offsetHeight > box.scrollTop + box.clientHeight - 8) box.scrollTop = top + el.offsetHeight - box.clientHeight + 40;
+    const ensureVisible = () => {
+      const el = box.querySelector<HTMLElement>('.mv.active, .var-mv.active');
+      if (!el) {
+        if (ply === 0) box.scrollTop = 0;
+        return;
+      }
+      const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+      if (top < box.scrollTop + 8) box.scrollTop = Math.max(0, top - 40);
+      else if (top + el.offsetHeight > box.scrollTop + box.clientHeight - 8) box.scrollTop = top + el.offsetHeight - box.clientHeight + 40;
+    };
+    ensureVisible();
+    // The list shrinks when content above it grows (e.g. the coach bubble once Maia answers): keep the move in view.
+    if (typeof ResizeObserver === 'undefined') return;
+    let lastH = box.clientHeight;
+    const ro = new ResizeObserver(() => {
+      if (box.clientHeight !== lastH) {
+        lastH = box.clientHeight;
+        ensureVisible();
+      }
+    });
+    ro.observe(box);
+    return () => ro.disconnect();
   }, [ply, variation?.activeIndex, variation?.sans.length]);
 
   const rows: { num: number; white?: MoveAnalysis; black?: MoveAnalysis }[] = [];
@@ -41,27 +56,27 @@ export function MoveList({ moves, ply, onSelect, variation }: Props) {
   const hasVar = !!variation && variation.sans.length > 0;
 
   const cell = (m: MoveAnalysis | undefined) => {
-    if (!m) return <span className="mv empty" />;
+    if (!m) return <span className="mv gr-mv empty" />;
     const p = m.move.ply;
     const active = !variation && p === ply;
     return (
-      <button type="button" className={`mv${active ? ' active' : ''}${variation && p === variation.base ? ' branch' : ''}`} onClick={() => onSelect(p)}>
-        {SHOW_ICON.has(m.classification) ? <ClassificationIcon classification={m.classification} size={15} /> : null}
-        <span className="san">{m.move.san}</span>
+      <button type="button" className={`mv gr-mv${active ? ' active' : ''}${variation && p === variation.base ? ' branch' : ''}`} onClick={() => onSelect(p)}>
+        {SHOW_ICON.has(m.classification) ? <ClassificationIcon classification={m.classification} size={18} /> : null}
+        <span className="gr-san">{m.move.san}</span>
       </button>
     );
   };
 
   return (
-    <div className="move-list" ref={scrollRef}>
+    <div className="gr-move-list" ref={scrollRef}>
       {hasVar && variation && variation.base === 0 ? <VariationLine variation={variation} /> : null}
       {rows.map((r, idx) => {
         const plies = [r.white?.move.ply, r.black?.move.ply];
         const showVar = hasVar && variation && variation.base > 0 && plies.includes(variation.base);
         return (
           <div key={idx}>
-            <div className={`mv-row${idx % 2 ? ' odd' : ''}`}>
-              <span className="mv-num">{r.num}.</span>
+            <div className={`gr-mv-row${idx % 2 ? ' odd' : ''}`}>
+              <span className="gr-mv-num">{r.num}.</span>
               {cell(r.white)}
               {cell(r.black)}
             </div>
@@ -69,7 +84,7 @@ export function MoveList({ moves, ply, onSelect, variation }: Props) {
           </div>
         );
       })}
-      {moves.length === 0 ? <div className="mv-empty">No moves</div> : null}
+      {moves.length === 0 ? <div className="gr-mv-empty">No moves</div> : null}
     </div>
   );
 }
@@ -77,13 +92,13 @@ export function MoveList({ moves, ply, onSelect, variation }: Props) {
 
 function VariationLine({ variation }: { variation: NonNullable<Props['variation']> }) {
   return (
-    <div className="variation">
-      <span className="var-label">Exploring:</span>
+    <div className="gr-variation">
+      <span className="gr-var-label">Exploring:</span>
       {variation.sans.map((s, i) => (
         <button
           type="button"
           key={i}
-          className={`var-mv${i === variation.activeIndex ? ' active' : ''}`}
+          className={`var-mv gr-var-mv${i === variation.activeIndex ? ' active' : ''}`}
           onClick={() => variation.onSelect(i)}
         >
           {s}

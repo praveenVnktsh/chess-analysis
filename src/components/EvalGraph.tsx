@@ -3,6 +3,7 @@ import { whiteWinChance } from '../analysis';
 import type { Classification, GameReview } from '../types';
 import { classificationColor, classificationLabel } from './classificationMeta';
 import { formatScore, numFor } from './chessUtils';
+import './panel.css';
 
 interface Props {
   review: GameReview;
@@ -12,7 +13,7 @@ interface Props {
 
 const MARKED: Classification[] = ['brilliant', 'great', 'miss', 'mistake', 'blunder'];
 const W = 600;
-const H = 120;
+const H = 90;
 
 /** Area chart of White's winning chances over the game. Click to jump to a ply. */
 export function EvalGraph({ review, ply, onSelect }: Props) {
@@ -50,7 +51,7 @@ export function EvalGraph({ review, ply, onSelect }: Props) {
   const hovMove = hover !== null && hover > 0 ? review.moves[hover - 1] : null;
 
   return (
-    <div className="eval-graph">
+    <div className="gr-graph">
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
@@ -61,31 +62,31 @@ export function EvalGraph({ review, ply, onSelect }: Props) {
         role="img"
         aria-label="Evaluation graph"
       >
-        <rect x={0} y={0} width={W} height={H} className="eg-bg" />
-        <path d={areaPath} className="eg-area" />
-        <line x1={0} x2={W} y1={H / 2} y2={H / 2} className="eg-mid" />
-        {hov ? <line x1={hov.x} x2={hov.x} y1={0} y2={H} className="eg-hover" /> : null}
-        {cur ? <line x1={cur.x} x2={cur.x} y1={0} y2={H} className="eg-cursor" /> : null}
+        <rect x={0} y={0} width={W} height={H} className="gr-eg-bg" />
+        <path d={areaPath} className="gr-eg-area" />
+        <line x1={0} x2={W} y1={H / 2} y2={H / 2} className="gr-eg-mid" />
+        {hov ? <line x1={hov.x} x2={hov.x} y1={0} y2={H} className="gr-eg-hover" /> : null}
+        {cur ? <line x1={cur.x} x2={cur.x} y1={0} y2={H} className="gr-eg-cursor" /> : null}
       </svg>
       {/* dots drawn in HTML so they stay round despite the non-uniform SVG scaling */}
-      <div className="eg-dots">
+      <div className="gr-eg-dots">
         {review.moves.map((m, i) => {
           if (!MARKED.includes(m.classification)) return null;
           const p = points[i + 1];
           return (
             <span
               key={i}
-              className="eg-dot"
+              className="gr-eg-dot"
               title={`${m.move.san} — ${classificationLabel(m.classification)}`}
               style={{ left: `${(p.x / W) * 100}%`, top: `${(p.y / H) * 100}%`, background: classificationColor(m.classification) }}
               onClick={() => onSelect(i + 1)}
             />
           );
         })}
-        {cur ? <span className="eg-dot eg-dot-current" style={{ left: `${(cur.x / W) * 100}%`, top: `${(cur.y / H) * 100}%` }} /> : null}
+        {cur ? <span className="gr-eg-dot gr-eg-dot-current" style={{ left: `${(cur.x / W) * 100}%`, top: `${(cur.y / H) * 100}%` }} /> : null}
       </div>
       {hov && hover !== null ? (
-        <div className="eg-tooltip" style={{ left: `${(hov.x / W) * 100}%` }}>
+        <div className="gr-eg-tooltip" style={{ left: `${(hov.x / W) * 100}%` }}>
           {hovMove ? `${numFor(hovMove)}${hovMove.move.color === 'w' ? '.' : '...'} ${hovMove.move.san}` : 'Start'}{' '}
           <b>{formatScore(hov.score)}</b>
         </div>

@@ -1,0 +1,44 @@
+/* Board + eval bar (chess.com-like). Selectors are doubled-up to win over legacy App.css rules. */
+
+.cb-board { display: flex; flex-direction: column; flex-shrink: 0; user-select: none; }
+.cb-main { display: flex; }
+.cb-ranks, .cb-files {
+  display: flex; color: #c3c2bf; font-weight: 600; line-height: 1;
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+}
+.cb-ranks { flex-direction: column; flex-shrink: 0; }
+.cb-ranks span { display: flex; align-items: center; justify-content: flex-start; padding-left: 2px; }
+.cb-files span { display: flex; align-items: center; justify-content: center; }
+.cb-files { align-items: center; }
+
+.board-wrap.cb-wrap { position: relative; flex-shrink: 0; border-radius: 3px; }
+.board-wrap.cb-wrap > div:first-child { border-radius: 3px; }
+
+.cb-piece { background-size: 100% 100%; background-repeat: no-repeat; background-position: center; }
+
+.cb-arrows { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 10; overflow: visible; }
+
+.board-badge.cb-badge {
+  position: absolute; z-index: 20; pointer-events: none; line-height: 0;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+  animation: cb-pop 0.2s ease-out;
+}
+@keyframes cb-pop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* eval bar */
+.eval-bar.cb-evalbar {
+  position: relative; flex-shrink: 0; border-radius: 3px; overflow: hidden;
+  background: #403d39; box-shadow: none;
+}
+.eval-bar-white.cb-evalbar-white {
+  position: absolute; left: 0; right: 0; background: #ffffff;
+  transition: height 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.eval-bar-label.cb-evalbar-label {
+  position: absolute; left: 0; right: 0; z-index: 1; text-align: center;
+  font-weight: 700; letter-spacing: -0.3px; white-space: nowrap;
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+}
+.eval-bar-label.cb-evalbar-label.on-white { color: #403d39; }
+.eval-bar-label.cb-evalbar-label.on-black { color: #ffffff; }
+.eval-bar.cb-evalbar.loading .cb-evalbar-label { opacity: 0.6; }

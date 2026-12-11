@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { maiaProbOf, pickMaiaMove, predictMaia, type MaiaPrediction } from '../../maia';
 import { ensureMaia, useMaiaPrediction } from '../../hooks/useMaia';
-import { useElementSize, useViewportHeight } from '../../hooks/useElementSize';
 import { useEngine } from '../../hooks/useEngine';
 import { useLiveEval } from '../../hooks/useLiveEval';
 import { useSettings, type Settings } from '../../hooks/useSettings';
@@ -11,6 +10,9 @@ import { EvalBar } from '../EvalBar';
 import { MaiaStatus } from '../MaiaStatus';
 import { MAIA_ARROW, MAIA_ARROW_2, MAIA_ARROW_3, pct } from '../maiaUi';
 import { PlayerPlate } from '../PlayerPlate';
+import { BoardColumn, FlipIcon, GameLayout, HeaderButton, PlayIcon, PlusIcon, SidePanel, useBoardLayout } from '../layout/Frame';
+import { CoachAvatar } from '../coach/CoachAvatar';
+import './PlayMode.css';
 import {
   buildPgn,
   describeOutcome,
@@ -126,16 +128,22 @@ function PlaySetup({ settings, onStart }: { settings: Settings; onStart: (g: Gam
     });
   };
 
-  return (
-    <div className="load-screen">
-      <div className="load-panel play-setup">
-        <div className="lp-header">
-          <div className="lp-logo" aria-hidden>♞</div>
-          <div>
-            <h1>Play vs Maia</h1>
-            <p className="muted">A human-like opponent trained on millions of real games at each rating.</p>
-          </div>
-        </div>
+  const layout = useBoardLayout(settings.showEvalBar);
+  const startFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const setupOrientation = color === 'b' ? 'black' : 'white';
+  const panel = (
+    <SidePanel
+      className="play-panel"
+      icon={<PlayIcon />}
+      title="Play vs Maia"
+      footer={
+        <button type="button" className="cta-btn" onClick={start}>
+          Start game
+        </button>
+      }
+    >
+      <div className="play-setup">
+        <p className="lp-intro">A human-like opponent trained on millions of real games at each rating.</p>
 
         <div className="setup-row">
           <span className="setup-label">Play as</span>
@@ -199,11 +207,29 @@ function PlaySetup({ settings, onStart }: { settings: Settings; onStart: (g: Gam
           Ratings are on the Lichess scale the model was trained on, which does not map exactly onto chess.com ratings.
         </p>
         <MaiaStatus />
-        <button type="button" className="btn primary wide" onClick={start}>
-          Start game
-        </button>
       </div>
-    </div>
+    </SidePanel>
+  );
+  return (
+    <GameLayout
+      layout={layout}
+      board={
+        <BoardColumn
+          layout={layout}
+          orientation={setupOrientation}
+          top={<PlayerPlate color={setupOrientation === 'white' ? 'b' : 'w'} name="Maia" rating={settings.opponentElo} fen={startFen} />}
+          bottom={<PlayerPlate color={setupOrientation === 'white' ? 'w' : 'b'} name="You" rating={settings.userElo} fen={startFen} />}
+          evalBar={
+            settings.showEvalBar ? (
+              <EvalBar score={undefined} orientation={setupOrientation} height={layout.boardSize} fen={startFen} width={layout.barW} />
+            ) : null
+          }
+        >
+          <Board id="play-setup-board" fen={startFen} orientation={setupOrientation} width={layout.boardSize} />
+        </BoardColumn>
+      }
+      panel={panel}
+    />
   );
 }
 
@@ -333,15 +359,8 @@ function PlayGame({ game, setGame, active, settings, onNewGame, onReview }: Game
       .reverse(); // strongest drawn last (on top)
   }, [hint.pred, hintFen, fen]);
 
-  const colRef = useRef<HTMLDivElement>(null);
-  const { width: colWidth } = useElementSize(colRef);
-  const vh = useViewportHeight();
-  const narrow = colWidth > 0 && colWidth < 520;
   const showBar = settings.showEvalBar;
-  const barW = showBar ? (narrow ? 18 : 28) : 0;
-  const gap = showBar ? 10 : 0;
-  const maxByHeight = narrow ? Infinity : vh - 214;
-  const boardSize = Math.max(240, Math.floor(Math.min(colWidth - barW - gap, maxByHeight, 760) / 8) * 8) || 480;
+  const layout = useBoardLayout(showBar);
 
   const topColor: Color = orientation === 'white' ? 'b' : 'w';
   const bottomColor: Color = topColor === 'w' ? 'b' : 'w';
@@ -393,137 +412,69 @@ function PlayGame({ game, setGame, active, settings, onNewGame, onReview }: Game
   } else if (turn === userColor) status = chess.inCheck() ? 'Your move — you are in check!' : 'Your move';
   else status = maiaError ? 'Maia could not move' : `${maiaName(game.oppElo)} is thinking…`;
 
-  return (
-    <div className="review-layout">
-      <div className="board-col" ref={colRef}>
-        <div className="board-area" style={{ width: boardSize + barW + gap }}>
-          <div className="plate-row" style={{ marginLeft: barW + gap }}>{plate(topColor)}</div>
-          <div className="board-row">
-            {showBar ? (
-              <EvalBar
-                score={score}
-                orientation={orientation}
-                height={boardSize}
-                fen={fen}
-                resultLabel={mateWinner ? (mateWinner === 'w' ? '1-0' : '0-1') : outcome && !outcome.winner ? '½-½' : undefined}
-                loading={live.loading}
-                width={barW}
-              />
-            ) : null}
-            <Board
-              id="play-board"
-              fen={fen}
-              orientation={orientation}
-              width={boardSize}
-              lastMove={lastMove}
-              arrows={arrows}
-              onMove={userTurn ? onMove : undefined}
-            />
-            {outcome && dialogOpen ? (
-              <GameOverDialog
-                outcome={outcome}
-                userColor={userColor}
-                plies={moves.length}
-                onReview={onReview ? review : undefined}
-                onNewGame={onNewGame}
-                onClose={() => setDialogOpen(false)}
-              />
-            ) : null}
-          </div>
-          <div className="plate-row" style={{ marginLeft: barW + gap }}>{plate(bottomColor)}</div>
-        </div>
-      </div>
+  const board = (
+    <BoardColumn
+      layout={layout}
+      orientation={orientation}
+      top={plate(topColor)}
+      bottom={plate(bottomColor)}
+      evalBar={
+        showBar ? (
+          <EvalBar
+            score={score}
+            orientation={orientation}
+            height={layout.boardSize}
+            fen={fen}
+            resultLabel={mateWinner ? (mateWinner === 'w' ? '1-0' : '0-1') : outcome && !outcome.winner ? '½-½' : undefined}
+            loading={live.loading}
+            width={layout.barW}
+          />
+        ) : null
+      }
+      overlay={
+        outcome && dialogOpen ? (
+          <GameOverDialog
+            outcome={outcome}
+            userColor={userColor}
+            plies={moves.length}
+            onReview={onReview ? review : undefined}
+            onNewGame={onNewGame}
+            onClose={() => setDialogOpen(false)}
+          />
+        ) : null
+      }
+    >
+      <Board
+        id="play-board"
+        fen={fen}
+        orientation={orientation}
+        width={layout.boardSize}
+        lastMove={lastMove}
+        arrows={arrows}
+        onMove={userTurn ? onMove : undefined}
+      />
+    </BoardColumn>
+  );
 
-      <aside className="side-panel" style={narrow ? undefined : { height: boardSize + 96 }}>
-        <div className="sp-header">
-          <h2>
-            <span className="sp-star" aria-hidden>♞</span> vs {maiaName(game.oppElo)}
-          </h2>
-          <button type="button" className="btn small" onClick={() => (outcome || moves.length === 0 || window.confirm('Abandon this game and start a new one?')) && onNewGame()}>
-            New game
-          </button>
-        </div>
-
-        <div className="sp-scroll">
-          <div className={`play-status${outcome ? ' over' : turn === userColor ? ' you' : ''}`}>
-            {thinking && !outcome ? <span className="think-dots" aria-hidden /> : null}
-            {status}
-          </div>
-          {maiaError ? (
-            <div className="error">
-              {maiaError}{' '}
-              <button type="button" className="btn small" onClick={() => setRetry((r) => r + 1)}>
-                Retry
-              </button>
-            </div>
-          ) : null}
-          <MaiaStatus compact />
-
-          <div className="coach">
-            <div className="coach-head">
-              <div className="coach-avatar maia-avatar" aria-hidden>♘</div>
-              <div className="coach-bubble">
-                <div className="coach-title">
-                  Coach <span className="human-elo">({settings.coachElo})</span>
-                  {score && settings.showEvalBar ? <span className="eval-chip even">{formatScore(score)}</span> : null}
-                </div>
-                <CoachFeedback
-                  lastUser={lastUser}
-                  coachElo={settings.coachElo}
-                  userElo={game.userElo}
-                  coach={fbCoach.pred}
-                  self={fbSelf.pred}
-                  loading={fbCoach.loading || fbSelf.loading}
-                />
-                {userTurn && hintFen === fen ? (
-                  <div className="hint-box">
-                    <div className="hl-label">
-                      <span className="maia-dot" aria-hidden /> A {settings.coachElo} player would consider:
-                    </div>
-                    {hint.pred ? (
-                      hint.pred.moves.slice(0, 3).map((m, i) => (
-                        <div key={m.uci} className="hl-row">
-                          <span className="hl-elo">
-                            {i + 1}. <b>{m.san}</b>
-                          </span>
-                          <span className="hl-bar">
-                            <span className="hl-fill" style={{ width: `${Math.max(1, m.prob * 100)}%`, opacity: 1 - i * 0.25 }} />
-                          </span>
-                          <span className="hl-pct">{pct(m.prob)}</span>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="muted-dark">{hint.error ?? 'Thinking…'}</div>
-                    )}
-                  </div>
-                ) : null}
-              </div>
-            </div>
-            <div className="coach-actions">
-              <button
-                type="button"
-                className={`btn${hintFen === fen ? ' on' : ''}`}
-                disabled={!userTurn}
-                onClick={() => setHintFen((h) => (h === fen ? null : fen))}
-                title="Show the coach's top 3 moves here"
-              >
-                ✦ {hintFen === fen ? 'Hide hint' : 'Hint'}
-              </button>
-              <button type="button" className="btn" onClick={takeback} disabled={takebackCount(moves, userColor) === 0 || !!game.resigned} title="Undo your last move">
-                ↶ Takeback
-              </button>
-            </div>
-          </div>
-
-          <PlayMoveList moves={moves} />
-
-          {outcome && onReview ? (
-            <button type="button" className="btn primary" onClick={review}>
-              ★ Review this game
-            </button>
-          ) : null}
-        </div>
-
+  const panel = (
+    <SidePanel
+      className="play-panel"
+      icon={<PlayIcon />}
+      title={`vs ${maiaName(game.oppElo)}`}
+      actions={
+        <>
+          <HeaderButton title="Flip board" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}>
+            <FlipIcon />
+          </HeaderButton>
+          <HeaderButton
+            title="New game"
+            onClick={() => (outcome || moves.length === 0 || window.confirm('Abandon this game and start a new one?')) && onNewGame()}
+          >
+            <PlusIcon />
+          </HeaderButton>
+        </>
+      }
+      footer={
         <div className="nav-controls play-controls">
           <div className="play-buttons">
             <button type="button" className="nav-btn" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} title="Flip board">
@@ -540,9 +491,91 @@ function PlayGame({ game, setGame, active, settings, onNewGame, onReview }: Game
             </button>
           </div>
         </div>
-      </aside>
-    </div>
+      }
+    >
+      <div className={`play-status${outcome ? ' over' : turn === userColor ? ' you' : ''}`}>
+        {thinking && !outcome ? <span className="think-dots" aria-hidden /> : null}
+        {status}
+      </div>
+      {maiaError ? (
+        <div className="error">
+          {maiaError}{' '}
+          <button type="button" className="btn small" onClick={() => setRetry((r) => r + 1)}>
+            Retry
+          </button>
+        </div>
+      ) : null}
+      <MaiaStatus compact />
+
+      <div className="coach">
+        <div className="coach-head gr-coach-row">
+          <div className="gr-coach-figure">
+            <CoachAvatar size={92} />
+          </div>
+          <div className="coach-bubble gr-bubble">
+            <div className="coach-title">
+              Coach <span className="human-elo">({settings.coachElo})</span>
+              {score && settings.showEvalBar ? <span className="eval-chip even">{formatScore(score)}</span> : null}
+            </div>
+            <CoachFeedback
+              lastUser={lastUser}
+              coachElo={settings.coachElo}
+              userElo={game.userElo}
+              coach={fbCoach.pred}
+              self={fbSelf.pred}
+              loading={fbCoach.loading || fbSelf.loading}
+            />
+            {userTurn && hintFen === fen ? (
+              <div className="hint-box">
+                <div className="hl-label">
+                  <span className="maia-dot" aria-hidden /> A {settings.coachElo} player would consider:
+                </div>
+                {hint.pred ? (
+                  hint.pred.moves.slice(0, 3).map((m, i) => (
+                    <div key={m.uci} className="hl-row">
+                      <span className="hl-elo">
+                        {i + 1}. <b>{m.san}</b>
+                      </span>
+                      <span className="hl-bar">
+                        <span className="hl-fill" style={{ width: `${Math.max(1, m.prob * 100)}%`, opacity: 1 - i * 0.25 }} />
+                      </span>
+                      <span className="hl-pct">{pct(m.prob)}</span>
+                    </div>
+                  ))
+                ) : (
+                  <div className="muted-dark">{hint.error ?? 'Thinking…'}</div>
+                )}
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <div className="coach-actions">
+          <button
+            type="button"
+            className={`btn${hintFen === fen ? ' on' : ''}`}
+            disabled={!userTurn}
+            onClick={() => setHintFen((h) => (h === fen ? null : fen))}
+            title="Show the coach's top 3 moves here"
+          >
+            ✦ {hintFen === fen ? 'Hide hint' : 'Hint'}
+          </button>
+          <button type="button" className="btn" onClick={takeback} disabled={takebackCount(moves, userColor) === 0 || !!game.resigned} title="Undo your last move">
+            ↶ Takeback
+          </button>
+        </div>
+      </div>
+
+      <PlayMoveList moves={moves} />
+
+      {outcome && onReview ? (
+        <button type="button" className="btn primary" onClick={review}>
+          ★ Review this game
+        </button>
+      ) : null}
+    </SidePanel>
   );
+
+  return <GameLayout layout={layout} board={board} panel={panel} />;
 }
 
 function describeTermination(o: GameOutcome, userColor: Color): string {

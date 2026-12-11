@@ -1,0 +1,154 @@
+/* Player plates above/below the board (chess.com Game Review look). */
+.player-plate.pp {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: 56px;
+  padding: 6px 0;
+  box-sizing: border-box;
+  font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+  color: #fff;
+}
+
+.pp-avatar {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #5c5a57;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.pp-avatar img,
+.pp-avatar .pp-avatar-svg {
+  display: block;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+}
+
+.pp-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  align-self: flex-start;
+}
+
+.pp-name-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.pp-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.pp-rating {
+  font-size: 15px;
+  font-weight: 400;
+  color: #989795;
+}
+.pp-title {
+  flex: 0 0 auto;
+  background: #7c2929;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 15px;
+  padding: 0 3px;
+  border-radius: 2px;
+  letter-spacing: 0.2px;
+}
+.pp-flag {
+  font-size: 15px;
+  line-height: 1;
+  margin-left: 2px;
+}
+
+.pp-captured {
+  display: flex;
+  align-items: center;
+  height: 20px;
+  font-size: 19px;
+  line-height: 1;
+  font-family: "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", "Noto Sans Symbols 2", sans-serif;
+}
+.pp-cap-group {
+  display: inline-flex;
+  margin-right: 4px;
+}
+.pp-cap-group .pp-cap-piece + .pp-cap-piece {
+  margin-left: -9px;
+}
+.pp-captured-b .pp-cap-piece {
+  color: #262421;
+  text-shadow: 1px 0 0 #c9c8c5, -1px 0 0 #c9c8c5, 0 1px 0 #c9c8c5, 0 -1px 0 #c9c8c5;
+}
+.pp-captured-w .pp-cap-piece {
+  color: #f4f4f4;
+  text-shadow: 1px 0 0 #1b1a18, -1px 0 0 #1b1a18, 0 1px 0 #1b1a18, 0 -1px 0 #1b1a18;
+}
+.pp-adv {
+  margin-left: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #989795;
+}
+
+.pp-clock {
+  flex: 0 0 auto;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 190px;
+  max-width: 45%;
+  height: 50px;
+  padding: 0 14px;
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+}
+.pp-clock-time {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.5px;
+}
+.pp-clock-w {
+  background: #fff;
+  color: #312e2b;
+}
+.pp-clock-b {
+  background: #2b2926;
+  color: #989795;
+}
+.pp-clock-w:not(.active) { color: rgba(49, 46, 43, 0.7); }
+.pp-clock-b.active { color: #e6e5e3; }
+.pp-clock-icon {
+  width: 20px;
+  height: 20px;
+  margin-right: auto;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 700px) {
+  .player-plate.pp { min-height: 46px; padding: 3px 0; }
+  .pp-clock { width: auto; min-width: 92px; height: 38px; padding: 0 10px; }
+  .pp-clock-time { font-size: 22px; }
+  .pp-clock-icon { width: 16px; height: 16px; }
+}

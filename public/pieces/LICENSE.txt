@@ -1,0 +1,10 @@
+Chess piece images in this directory are the "cburnett" set by Colin M.L. Burnett
+(https://en.wikipedia.org/wiki/User:Cburnett), as distributed by lichess.org
+(https://github.com/lichess-org/lila/tree/master/public/piece/cburnett).
+
+License: Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0)
+https://creativecommons.org/licenses/by-sa/3.0/
+
+Modifications: colours changed (white pieces: body #f9f9f9, outline #4b4847;
+black pieces: body #565352, outline #2f2d2b, detail strokes #e8e6e3).
+These modified images are distributed under the same CC BY-SA 3.0 license.

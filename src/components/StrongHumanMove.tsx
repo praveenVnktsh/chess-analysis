@@ -3,6 +3,7 @@ import type { MoveAnalysis } from '../types';
 import { useMaiaPrediction } from '../hooks/useMaia';
 import { MaiaStatus } from './MaiaStatus';
 import { pct } from './maiaUi';
+import './panel.css';
 
 /**
  * "Strong human move" (Maia) section of the review coach box:
@@ -28,20 +29,20 @@ export function StrongHumanMove({ analysis, moverElo, opponentElo, coachElo }: S
 
   if (coach.error || self.error) {
     return (
-      <div className="human-box">
-        <div className="muted-dark">Human-like model unavailable: {coach.error ?? self.error}</div>
+      <div className="gr-human">
+        <div className="gr-human-muted">Human-like model unavailable: {coach.error ?? self.error}</div>
         <MaiaStatus compact />
       </div>
     );
   }
   if (!coach.pred || !self.pred) {
     return (
-      <div className="human-box">
-        <div className="human-head">
-          <span className="maia-dot" aria-hidden /> Strong human move
+      <div className="gr-human">
+        <div className="gr-human-head">
+          <span className="gr-maia-dot" aria-hidden /> Strong human move
         </div>
         <MaiaStatus compact />
-        <div className="muted-dark">Thinking like a {coachElo} player…</div>
+        <div className="gr-human-muted">Thinking like a {coachElo} player…</div>
       </div>
     );
   }
@@ -54,19 +55,19 @@ export function StrongHumanMove({ analysis, moverElo, opponentElo, coachElo }: S
   const sameAsEngine = top.uci === analysis.bestMoveUci;
 
   return (
-    <div className="human-box">
-      <div className="human-head">
-        <span className="maia-dot" aria-hidden /> Strong human move <span className="human-elo">({coachElo})</span>
+    <div className="gr-human">
+      <div className="gr-human-head">
+        <span className="gr-maia-dot" aria-hidden /> Strong human move <span className="gr-human-elo">({coachElo})</span>
       </div>
-      <div className="human-top">
+      <div className="gr-human-top">
         <b>{top.san}</b>
-        <span className="prob-chip">{pct(top.prob)}</span>
-        <span className="muted-dark">
+        <span className="gr-prob-chip">{pct(top.prob)}</span>
+        <span className="gr-human-muted">
           {same ? '— you played it!' : sameAsEngine ? '— also the engine’s pick' : `of ${coachElo}s would play this`}
         </span>
       </div>
-      <div className="human-likely">
-        <div className="hl-label" title="Maia ratings are on the Lichess scale it was trained on; chess.com ratings from imported games are used as-is and usually sit lower than the Lichess equivalent.">
+      <div className="gr-human-likely">
+        <div className="gr-hl-label" title="Maia ratings are on the Lichess scale it was trained on; chess.com ratings from imported games are used as-is and usually sit lower than the Lichess equivalent.">
           How likely was <b>{played.san}</b>?
         </div>
         <ProbRow label={`At ${moverElo}`} p={pSelf} />
@@ -78,12 +79,12 @@ export function StrongHumanMove({ analysis, moverElo, opponentElo, coachElo }: S
 
 function ProbRow({ label, p }: { label: string; p: number }) {
   return (
-    <div className="hl-row">
-      <span className="hl-elo">{label}</span>
-      <span className="hl-bar">
-        <span className="hl-fill" style={{ width: `${Math.max(1, p * 100)}%` }} />
+    <div className="gr-hl-row">
+      <span className="gr-hl-elo">{label}</span>
+      <span className="gr-hl-bar">
+        <span className="gr-hl-fill" style={{ width: `${Math.max(1, p * 100)}%` }} />
       </span>
-      <span className="hl-pct">{pct(p)}</span>
+      <span className="gr-hl-pct">{pct(p)}</span>
     </div>
   );
 }

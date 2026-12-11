@@ -1,18 +1,18 @@
 :root {
-  --bg: #1f1e1c;
-  --bg-2: #262522;
-  --panel: #2b2a27;
-  --panel-2: #33322e;
-  --panel-3: #3d3c38;
-  --border: #45443f;
-  --text: #e7e5df;
-  --muted: #a3a19a;
-  --dim: #7c7a73;
-  --accent: #7fb04a;
-  --accent-2: #95c65d;
-  --accent-dark: #5d8a33;
-  --danger: #e2574c;
-  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --bg: #312e2b;
+  --bg-2: #1f1e1c;
+  --panel: #262522;
+  --panel-2: #2b2926;
+  --panel-3: #3c3a37;
+  --border: #3c3a37;
+  --text: #ffffff;
+  --muted: #989795;
+  --dim: #7c7a77;
+  --accent: #81b64c;
+  --accent-2: #a3d160;
+  --accent-dark: #45753c;
+  --danger: #fa412d;
+  --sans: 'Segoe UI', -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   font-family: var(--sans);
@@ -60,7 +60,7 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 ::-webkit-scrollbar {
@@ -68,7 +68,7 @@ h3 {
   height: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #4a4944;
+  background: #4b4847;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-track {

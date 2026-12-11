@@ -4,7 +4,25 @@ import { defineConfig, type Connect, type Plugin, type ProxyOptions } from 'vite
 
 // www.chess.com endpoints (e.g. /callback/live/game/{id}) are not CORS-enabled,
 // so the dev and preview servers proxy them under /chesscom-www.
+// api.chess.com is CORS-enabled but sits behind Cloudflare, which sometimes answers browser
+// requests from localhost with a 403 and no CORS header; the dev server proxies it too.
+const stripClientHeaders: ProxyOptions['configure'] = (proxy) => {
+  // Do not leak the local dev origin/referer/cookies to chess.com.
+  proxy.on('proxyReq', (proxyReq) => {
+    proxyReq.removeHeader('origin')
+    proxyReq.removeHeader('referer')
+    proxyReq.removeHeader('cookie')
+  })
+}
 const chessComProxy: Record<string, ProxyOptions> = {
+  '/chesscom-api': {
+    target: 'https://api.chess.com',
+    changeOrigin: true,
+    secure: true,
+    rewrite: (path) => path.replace(/^\/chesscom-api/, ''),
+    headers: { 'User-Agent': 'chess-coach-dev', Accept: 'application/json' },
+    configure: stripClientHeaders,
+  },
   '/chesscom-www': {
     target: 'https://www.chess.com',
     changeOrigin: true,

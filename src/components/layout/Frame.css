@@ -1,0 +1,149 @@
+/* ---------- chess.com-style frame: board column + right panel ---------- */
+.game-layout {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 20px;
+}
+.game-layout.stacked {
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+/* board column */
+.board-col {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.bc-plate {
+  height: 56px;
+  display: flex;
+  align-items: center;
+}
+.bc-plate-top { margin-bottom: 4px; }
+.bc-plate-bottom { margin-top: 4px; }
+.bc-plate > * { flex: 1; min-width: 0; }
+.bc-row {
+  display: flex;
+  align-items: flex-start;
+  position: relative;
+}
+.bc-bar {
+  display: flex;
+  flex-shrink: 0;
+}
+.bc-board {
+  position: relative;
+  flex-shrink: 0;
+}
+.bc-overlay {
+  position: absolute;
+  top: 0;
+  z-index: 30;
+}
+
+/* right panel */
+.panel-slot {
+  flex: 0 0 440px;
+  min-width: 360px;
+  display: flex;
+}
+.game-layout.stacked .panel-slot {
+  width: 100%;
+  max-width: 720px;
+  min-width: 0;
+  flex: none;
+}
+.side-panel {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #262522;
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+}
+.sp-header {
+  flex: 0 0 62px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: #21201d;
+}
+.sp-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.sp-header-side { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.sp-actions { justify-content: flex-end; }
+.sp-icon-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #989795;
+  cursor: pointer;
+}
+.sp-icon-btn:hover { color: #fff; background: #3c3a37; }
+.sp-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sp-footer {
+  flex: 0 0 auto;
+  padding: 12px 16px 16px;
+  background: #262522;
+  box-shadow: 0 -1px 0 #3c3a37;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.game-layout.stacked .side-panel { height: auto; }
+.game-layout.stacked .sp-scroll { overflow: visible; }
+
+/* big green chess.com-style action button */
+.cta-btn {
+  width: 100%;
+  height: 64px;
+  border: 0;
+  border-radius: 8px;
+  background: #81b64c;
+  box-shadow: 0 5px 0 #45753c;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 800;
+  cursor: pointer;
+  margin-bottom: 5px;
+  transition: background 0.1s;
+}
+.cta-btn:hover:not(:disabled) { background: #a3d160; }
+.cta-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 3px 0 #45753c; }
+.cta-btn:disabled { opacity: 0.6; cursor: default; }
+.cta-btn.small { height: 48px; font-size: 18px; }
+
+.review-icon { flex-shrink: 0; display: block; }
+
+/* Panels whose children (coach row, eval graph, summary, move list) carry their own 20px inset. */
+.gr-panel .sp-scroll { padding-left: 0; padding-right: 0; }

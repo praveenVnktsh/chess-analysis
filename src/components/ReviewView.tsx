@@ -4,14 +4,13 @@ import { winChance } from '../analysis';
 import type { Engine } from '../engine';
 import { lookupOpening } from '../openings';
 import type { GameReview, MoveAnalysis, Score } from '../types';
-import { useElementSize, useViewportHeight } from '../hooks/useElementSize';
 import { useKeyboardNav } from '../hooks/useKeyboardNav';
 import { useLiveEval } from '../hooks/useLiveEval';
 import { useMaiaPrediction } from '../hooks/useMaia';
 import { useSettings } from '../hooks/useSettings';
 import { Board, type BoardArrow } from './Board';
 import { checkmateWinner, uciLineToSan } from './chessUtils';
-import { CoachPanel } from './CoachPanel';
+import { CoachActions, CoachPanel, type CoachPanelProps } from './CoachPanel';
 import { EvalBar } from './EvalBar';
 import { EvalGraph } from './EvalGraph';
 import { MoveList } from './MoveList';
@@ -20,6 +19,7 @@ import { PlayerPlate } from './PlayerPlate';
 import { ReviewSummary } from './ReviewSummary';
 import { StrongHumanMove } from './StrongHumanMove';
 import { MAIA_ARROW } from './maiaUi';
+import { BackIcon, BoardColumn, FlipIcon, GameLayout, HeaderButton, PlusIcon, ReviewIcon, SidePanel, useBoardLayout } from './layout/Frame';
 
 interface Props {
   review: GameReview;
@@ -28,6 +28,8 @@ interface Props {
   onNewGame: () => void;
   /** False while the review is hidden behind another mode (disables keyboard navigation). */
   active?: boolean;
+  /** Background refinement progress (deeper second pass), shown as a pill in the panel. */
+  refining?: { done: number; total: number; depth: number };
 }
 
 interface RetryState {
@@ -56,7 +58,7 @@ function uciToMove(uci: string) {
 }
 
 /** The full review screen: board with eval bar, coach, summary, graph, moves and navigation. */
-export function ReviewView({ review, getEngine, initialOrientation, onNewGame, active = true }: Props) {
+export function ReviewView({ review, getEngine, initialOrientation, onNewGame, active = true, refining }: Props) {
   const [settings] = useSettings();
   const { game, moves } = review;
   const total = moves.length;
@@ -309,15 +311,8 @@ export function ReviewView({ review, getEngine, initialOrientation, onNewGame, a
   useKeyboardNav({ prev, next, first, last, flip }, active);
 
   // ---- sizing ----
-  const colRef = useRef<HTMLDivElement>(null);
-  const { width: colWidth } = useElementSize(colRef);
-  const vh = useViewportHeight();
-  const narrow = colWidth > 0 && colWidth < 520;
   const showBar = settings.showEvalBar;
-  const barW = showBar ? (narrow ? 18 : 28) : 0;
-  const gap = showBar ? 10 : 0;
-  const maxByHeight = narrow ? Infinity : vh - 214; // top bar + player plates
-  const boardSize = Math.max(240, Math.floor(Math.min(colWidth - barW - gap, maxByHeight, 760) / 8) * 8) || 480;
+  const layout = useBoardLayout(showBar);
 
   const topColor: 'w' | 'b' = orientation === 'white' ? 'b' : 'w';
   const bottomColor: 'w' | 'b' = topColor === 'w' ? 'b' : 'w';
@@ -336,114 +331,147 @@ export function ReviewView({ review, getEngine, initialOrientation, onNewGame, a
     ? { base: explore.base, sans: explore.sans, activeIndex: explore.cursor, onSelect: (i: number) => setExplore({ ...explore, cursor: i }) }
     : null;
 
-  return (
-    <div className="review-layout">
-      <div className="board-col" ref={colRef}>
-        <div className="board-area" style={{ width: boardSize + barW + gap }}>
-          <div className="plate-row" style={{ marginLeft: barW + gap }}>{plate(topColor)}</div>
-          <div className="board-row">
-            {showBar ? (
-              <EvalBar score={barScore} orientation={orientation} height={boardSize} fen={fen} resultLabel={resultLabel} loading={!!explore && live.loading} width={barW} />
-            ) : null}
-            <Board
-              fen={fen}
-              orientation={orientation}
-              width={boardSize}
-              lastMove={lastMove}
-              classification={!explore && current ? current.classification : null}
-              arrows={arrows}
-              onMove={onMove}
-            />
-          </div>
-          <div className="plate-row" style={{ marginLeft: barW + gap }}>{plate(bottomColor)}</div>
-        </div>
-      </div>
+  const coachProps: CoachPanelProps = {
+    analysis: current,
+    opening,
+    gameResult: h.result,
+    isLastPly: !explore && ply === total,
+    bestLine,
+    showBest,
+    onToggleBest: () => setShowBest((s) => !s),
+    onPlayBestLine,
+    onRetry,
+    onNext: () => goTo(ply + 1),
+    exploring: explore
+      ? {
+          sans: explore.sans.slice(0, explore.cursor + 1),
+          evaluation: live.evaluation && live.evaluation.fen === fen ? live.evaluation : null,
+          loading: live.loading,
+          bestLine: exploreBestLine,
+          retry: explore.retry
+            ? { target: explore.retry.targetSan, status: explore.retry.status, tried: explore.retry.tried }
+            : undefined,
+        }
+      : null,
+    onBackToGame: backToGame,
+    humanSlot: current ? (
+      <StrongHumanMove analysis={current} moverElo={moverElo} opponentElo={opponentElo} coachElo={settings.coachElo} />
+    ) : null,
+    actionsPlacement: 'none',
+  };
 
-      <aside className="side-panel" style={narrow ? undefined : { height: boardSize + 96 }}>
-        <div className="sp-header">
-          <h2>
-            <span className="sp-star" aria-hidden>★</span> Game Review
-          </h2>
-          <button type="button" className="btn small" onClick={onNewGame}>
-            New game
-          </button>
-        </div>
+  const summaryMode = tab === 'summary' && !explore;
 
-        <div className="sp-tabs">
-          <button type="button" className={`tab${tab === 'summary' ? ' active' : ''}`} onClick={() => setTab('summary')}>
-            Report
-          </button>
-          <button type="button" className={`tab${tab === 'moves' ? ' active' : ''}`} onClick={() => setTab('moves')}>
-            Moves
-          </button>
-        </div>
-
-        <div className="sp-scroll">
-          <CoachPanel
-            analysis={current}
-            opening={opening}
-            gameResult={h.result}
-            isLastPly={!explore && ply === total}
-            bestLine={bestLine}
-            showBest={showBest}
-            onToggleBest={() => setShowBest((s) => !s)}
-            onPlayBestLine={onPlayBestLine}
-            onRetry={onRetry}
-            onNext={() => goTo(ply + 1)}
-            exploring={
-              explore
-                ? {
-                    sans: explore.sans.slice(0, explore.cursor + 1),
-                    evaluation: live.evaluation && live.evaluation.fen === fen ? live.evaluation : null,
-                    loading: live.loading,
-                    bestLine: exploreBestLine,
-                    retry: explore.retry
-                      ? { target: explore.retry.targetSan, status: explore.retry.status, tried: explore.retry.tried }
-                      : undefined,
-                  }
-                : null
-            }
-            onBackToGame={backToGame}
-            humanSlot={
-              current ? (
-                <StrongHumanMove
-                  analysis={current}
-                  moverElo={moverElo}
-                  opponentElo={opponentElo}
-                  coachElo={settings.coachElo}
-                />
-              ) : null
-            }
+  const board = (
+    <BoardColumn
+      layout={layout}
+      orientation={orientation}
+      top={plate(topColor)}
+      bottom={plate(bottomColor)}
+      evalBar={
+        showBar ? (
+          <EvalBar
+            score={barScore}
+            orientation={orientation}
+            height={layout.boardSize}
+            fen={fen}
+            resultLabel={resultLabel}
+            loading={!!explore && live.loading}
+            width={layout.barW}
           />
-
-          <EvalGraph review={review} ply={displayPly} onSelect={goTo} />
-
-          {tab === 'summary' ? (
-            <ReviewSummary review={review} />
-          ) : (
-            <>
-              {opening ? (
-                <div className="opening-line">
-                  <span className="eco">{opening.eco}</span> {opening.name}
-                </div>
-              ) : null}
-              <MoveList moves={moves} ply={ply} onSelect={goTo} variation={variation} />
-            </>
-          )}
-        </div>
-
-        <NavControls
-          onFirst={first}
-          onPrev={prev}
-          onNext={next}
-          onLast={last}
-          onFlip={flip}
-          atStart={!explore && ply === 0}
-          atEnd={!explore && ply === total}
-          exploring={!!explore}
-          onBackToGame={backToGame}
-        />
-      </aside>
-    </div>
+        ) : null
+      }
+    >
+      <Board
+        fen={fen}
+        orientation={orientation}
+        width={layout.boardSize}
+        lastMove={lastMove}
+        classification={!explore && current ? current.classification : null}
+        arrows={arrows}
+        onMove={onMove}
+      />
+    </BoardColumn>
   );
+
+  const panel = (
+    <SidePanel
+      className="review-panel gr-panel"
+      icon={<ReviewIcon />}
+      title="Game Review"
+      leading={
+        !summaryMode ? (
+          <HeaderButton title="Report" onClick={() => setTab('summary')}>
+            <BackIcon />
+          </HeaderButton>
+        ) : null
+      }
+      actions={
+        <>
+          <HeaderButton title="Flip board (F)" onClick={flip}>
+            <FlipIcon />
+          </HeaderButton>
+          <HeaderButton title="New game" onClick={onNewGame}>
+            <PlusIcon />
+          </HeaderButton>
+        </>
+      }
+      subheader={
+        refining ? (
+          <div className="refine-pill" role="status">
+            <span className="refine-bar" style={{ width: `${Math.round((100 * refining.done) / Math.max(1, refining.total))}%` }} />
+            <span className="refine-text">
+              Refining to depth {refining.depth}… {Math.round((100 * refining.done) / Math.max(1, refining.total))}%
+            </span>
+          </div>
+        ) : null
+      }
+      footer={
+        summaryMode ? (
+          <button
+            type="button"
+            className="cta-btn"
+            onClick={() => {
+              setTab('moves');
+              if (ply === 0) goTo(1);
+            }}
+          >
+            {ply === 0 ? 'Start Review' : 'Continue Review'}
+          </button>
+        ) : (
+          <>
+          <CoachActions {...coachProps} />
+          <NavControls
+            onFirst={first}
+            onPrev={prev}
+            onNext={next}
+            onLast={last}
+            onFlip={flip}
+            atStart={!explore && ply === 0}
+            atEnd={!explore && ply === total}
+            exploring={false /* CoachActions shows 'Back to game' */}
+            onBackToGame={backToGame}
+          />
+          </>
+        )
+      }
+    >
+      <CoachPanel {...coachProps} />
+      <EvalGraph review={review} ply={displayPly} onSelect={goTo} />
+      {summaryMode ? (
+        <ReviewSummary review={review} />
+      ) : (
+        <>
+          {opening ? (
+            <div className="opening-line">
+              <span className="eco">{opening.eco}</span> {opening.name}
+            </div>
+          ) : null}
+          <MoveList moves={moves} ply={ply} onSelect={goTo} variation={variation} />
+        </>
+      )}
+    </SidePanel>
+  );
+
+  return <GameLayout layout={layout} board={board} panel={panel} />;
 }

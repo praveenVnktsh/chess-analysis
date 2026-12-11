@@ -1,0 +1,27 @@
+.analyzing { display: flex; justify-content: center; padding: 28px 0 0; }
+.analyzing .an-card {
+  width: 100%;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.analyzing .an-spinner {
+  width: auto;
+  height: auto;
+  background: none;
+  animation: an-pulse 1.4s ease-in-out infinite;
+}
+@keyframes an-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.analyzing h2 { color: #fff; font-size: 22px; font-weight: 800; }
+.analyzing .an-players { color: #fff; font-size: 15px; font-weight: 700; }
+.analyzing .an-players .vs { color: #989795; font-weight: 400; }
+.analyzing .progress { height: 14px; border-radius: 7px; background: #1f1e1c; }
+.analyzing .progress-fill { background: #81b64c; border-radius: 7px; }
+.analyzing .an-status { color: #989795; font-size: 13px; }
+.an-cancel { background: #3c3a37; box-shadow: 0 4px 0 #2a2826; padding: 10px 26px; font-weight: 700; }
+.an-cancel:hover:not(:disabled) { background: #4a4845; }

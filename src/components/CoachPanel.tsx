@@ -1,22 +1,11 @@
 import type { ReactNode } from 'react';
 import type { Classification, MoveAnalysis, Opening, PositionEval } from '../types';
 import { ClassificationIcon } from './ClassificationIcon';
-import { classificationColor } from './classificationMeta';
+import { CLASSIFICATION_PHRASE, classificationColor } from './classificationMeta';
 import { formatScore } from './chessUtils';
-
-const PHRASE: Record<Classification, string> = {
-  brilliant: 'is brilliant',
-  great: 'is a great move',
-  best: 'is best',
-  excellent: 'is excellent',
-  good: 'is good',
-  book: 'is a book move',
-  inaccuracy: 'is an inaccuracy',
-  mistake: 'is a mistake',
-  miss: 'is a miss',
-  blunder: 'is a blunder',
-  forced: 'is forced',
-};
+import { CoachAvatar } from './coach/CoachAvatar';
+import { IconBack, IconChevronRight, IconRetry, IconStar } from './coach/icons';
+import './panel.css';
 
 const RETRYABLE = new Set<Classification>(['inaccuracy', 'mistake', 'miss', 'blunder']);
 
@@ -45,99 +34,118 @@ export interface CoachPanelProps {
   onBackToGame: () => void;
   /** SLOT: "Strong human move" (Maia) section for the current move, rendered under the coach text. */
   humanSlot?: ReactNode;
+  /**
+   * Where the action buttons go.
+   *  - 'auto' (default): Best / Retry / Next (and explore buttons) under the coach row; at the start
+   *    position no button, because the panel footer shows the big "Start Review" button.
+   *  - 'inline': like auto, plus the big green "Start Review" under the bubble at the start position.
+   *  - 'none': no buttons; the caller renders <CoachActions {...sameProps}/> wherever it wants.
+   */
+  actionsPlacement?: 'auto' | 'inline' | 'none';
 }
 
-/** Coach box: what the current move was, why, and what was better. */
+type Sc = PositionEval['lines'][number]['score'] | undefined;
+
+function EvalChip({ score, loading }: { score: Sc; loading?: boolean }) {
+  return <span className={`gr-eval-chip ${scoreClass(score)}`}>{loading && !score ? '…' : formatScore(score)}</span>;
+}
+
+/** Coach row (avatar + white speech bubble): what the current move was, why, and what was better. */
 export function CoachPanel(props: CoachPanelProps) {
   const { analysis, exploring } = props;
+  const placement = props.actionsPlacement ?? 'auto';
+  const actions =
+    placement === 'none' || (placement === 'auto' && !analysis && !exploring) ? null : <CoachActions {...props} />;
 
-  if (exploring) return <ExploreCoach {...props} exploring={exploring} />;
+  if (exploring) {
+    return (
+      <div className="gr-coach explore">
+        <CoachRow>
+          <ExploreBubble exploring={exploring} />
+        </CoachRow>
+        {actions}
+      </div>
+    );
+  }
 
   if (!analysis) {
     return (
-      <div className="coach">
-        <div className="coach-head">
-          <div className="coach-avatar" aria-hidden>♘</div>
-          <div className="coach-bubble">
-            <div className="coach-title">Let's review this game!</div>
-            <div className="coach-text">
-              {props.opening ? `Opening: ${props.opening.name}. ` : ''}
-              Step through the moves with the arrow keys or click any move. Drag pieces to explore your own ideas.
-            </div>
+      <div className="gr-coach">
+        <CoachRow>
+          <div className="gr-bubble-title">Let's review this game!</div>
+          <div className="gr-bubble-text">
+            {props.opening ? (
+              <>
+                This game opened with the <b>{props.opening.name}</b>.{' '}
+              </>
+            ) : null}
+            Step through the moves with the arrow keys or click any move. Drag pieces to explore your own ideas.
           </div>
-        </div>
-        <div className="coach-actions">
-          <button type="button" className="btn primary" onClick={props.onNext}>Start Review ▸</button>
-        </div>
+        </CoachRow>
+        {actions}
       </div>
     );
   }
 
   const c = analysis.classification;
   const color = classificationColor(c);
-  const score = analysis.evalAfter.lines[0]?.score;
-  const isBestish = c === 'best' || c === 'brilliant' || c === 'great' || c === 'book' || c === 'forced' || analysis.bestMoveUci === analysis.move.uci;
+  const isBestish =
+    c === 'best' || c === 'brilliant' || c === 'great' || c === 'book' || c === 'forced' || analysis.bestMoveUci === analysis.move.uci;
+  const bubbleText = stripHeadline(analysis.explanation, analysis.move.san, CLASSIFICATION_PHRASE[c]);
   return (
-    <div className="coach">
-      <div className="coach-head">
-        <div className="coach-avatar" aria-hidden>♘</div>
-        <div className="coach-bubble">
-          <div className="coach-title" style={{ color }}>
-            <ClassificationIcon classification={c} size={22} />
-            <span>
-              <b>{analysis.move.san}</b> {PHRASE[c]}
-            </span>
-            <span className={`eval-chip ${scoreClass(score)}`}>{formatScore(score)}</span>
-          </div>
-          <div className="coach-text">{analysis.explanation}</div>
-          {c === 'book' && analysis.opening ? <div className="coach-opening">{analysis.opening.name}</div> : null}
-          {!isBestish && analysis.bestMoveSan ? (
-            <div className="coach-best">
-              <ClassificationIcon classification="best" size={18} />
-              <span>
-                <b>{analysis.bestMoveSan}</b> was best
-              </span>
-              <span className={`eval-chip ${scoreClass(analysis.evalBefore.lines[0]?.score)}`}>
-                {formatScore(analysis.evalBefore.lines[0]?.score)}
-              </span>
-            </div>
-          ) : null}
-          {/* ---- SLOT: Strong human move (Maia) — see StrongHumanMove.tsx ---- */}
-          {props.humanSlot ? <div className="coach-human">{props.humanSlot}</div> : null}
-          {props.isLastPly && props.gameResult && props.gameResult !== '*' ? (
-            <div className="coach-result">Game over · {props.gameResult}</div>
-          ) : null}
+    <div className="gr-coach">
+      <CoachRow>
+        <div className="gr-bubble-head" style={{ color }}>
+          <ClassificationIcon classification={c} size={26} />
+          <span className="gr-headline">
+            {analysis.move.san} {CLASSIFICATION_PHRASE[c]}
+          </span>
+          <EvalChip score={analysis.evalAfter.lines[0]?.score} />
         </div>
-      </div>
+        {bubbleText ? <div className="gr-bubble-text">{bubbleText}</div> : null}
+        {c === 'book' && analysis.opening ? <div className="gr-bubble-opening">{analysis.opening.name}</div> : null}
+        {!isBestish && analysis.bestMoveSan ? (
+          <div className="gr-bubble-best">
+            <ClassificationIcon classification="best" size={20} />
+            <span>
+              <b>{analysis.bestMoveSan}</b> was best
+            </span>
+            <EvalChip score={analysis.evalBefore.lines[0]?.score} />
+          </div>
+        ) : null}
+        {/* ---- SLOT: Strong human move (Maia) — see StrongHumanMove.tsx ---- */}
+        {props.humanSlot ? <div className="gr-bubble-human">{props.humanSlot}</div> : null}
+        {props.isLastPly && props.gameResult && props.gameResult !== '*' ? (
+          <div className="gr-bubble-result">Game over · {props.gameResult}</div>
+        ) : null}
+      </CoachRow>
       {props.showBest && props.bestLine.length > 0 ? (
-        <div className="best-line">
-          <span className="bl-label">Best line</span>
+        <div className="gr-best-line">
+          <span className="gr-bl-label">Best line</span>
           {props.bestLine.map((s, i) => (
-            <button type="button" key={i} className="pv-mv" onClick={() => props.onPlayBestLine(i)}>
+            <button type="button" key={i} className="gr-pv-mv" onClick={() => props.onPlayBestLine(i)}>
               {s}
             </button>
           ))}
         </div>
       ) : null}
-      <div className="coach-actions">
-        {props.bestLine.length > 0 ? (
-          <button type="button" className={`btn${props.showBest ? ' on' : ''}`} onClick={props.onToggleBest}>
-            ★ {props.showBest ? 'Hide best' : 'Show best'}
-          </button>
-        ) : null}
-        {RETRYABLE.has(c) ? (
-          <button type="button" className="btn" onClick={props.onRetry}>↻ Retry</button>
-        ) : null}
-        {!props.isLastPly ? (
-          <button type="button" className="btn primary" onClick={props.onNext}>Next ▸</button>
-        ) : null}
-      </div>
+      {actions}
     </div>
   );
 }
 
-function ExploreCoach(props: CoachPanelProps & { exploring: NonNullable<CoachPanelProps['exploring']> }) {
-  const { exploring } = props;
+function CoachRow({ children }: { children: ReactNode }) {
+  return (
+    <div className="gr-coach-row">
+      <div className="gr-coach-figure">
+        <CoachAvatar size={98} />
+      </div>
+      <div className="gr-bubble">{children}</div>
+    </div>
+  );
+}
+
+function ExploreBubble({ exploring }: { exploring: NonNullable<CoachPanelProps['exploring']> }) {
   const score = exploring.evaluation?.lines[0]?.score;
   const retry = exploring.retry;
   let title: string;
@@ -161,39 +169,105 @@ function ExploreCoach(props: CoachPanelProps & { exploring: NonNullable<CoachPan
     text = exploring.sans.length ? `Your line: ${exploring.sans.join(' ')}` : 'Drag pieces to explore.';
   }
   return (
-    <div className="coach explore">
-      <div className="coach-head">
-        <div className="coach-avatar" aria-hidden>♘</div>
-        <div className="coach-bubble">
-          <div className="coach-title">
-            {titleCls ? <ClassificationIcon classification={titleCls} size={22} /> : null}
-            <span>{title}</span>
-            {!retry || retry.status === 'correct' ? (
-              <span className={`eval-chip ${scoreClass(score)}`}>{exploring.loading && !score ? '…' : formatScore(score)}</span>
-            ) : null}
-          </div>
-          <div className="coach-text">{text}</div>
-          {!retry && exploring.bestLine.length > 0 ? (
-            <div className="coach-best">
-              <span className="bl-label">Engine{exploring.loading ? ' (thinking…)' : ''}:</span>
-              <span className="mono">{exploring.bestLine.slice(0, 8).join(' ')}</span>
-            </div>
-          ) : null}
+    <>
+      <div className="gr-bubble-head" style={titleCls ? { color: classificationColor(titleCls) } : undefined}>
+        {titleCls ? <ClassificationIcon classification={titleCls} size={26} /> : null}
+        <span className="gr-headline">{title}</span>
+        {!retry || retry.status === 'correct' ? <EvalChip score={score} loading={exploring.loading} /> : null}
+      </div>
+      <div className="gr-bubble-text">{text}</div>
+      {!retry && exploring.bestLine.length > 0 ? (
+        <div className="gr-bubble-engine">
+          <span className="gr-bl-label">Engine{exploring.loading ? ' (thinking…)' : ''}:</span>
+          <span className="gr-mono">{exploring.bestLine.slice(0, 8).join(' ')}</span>
         </div>
-      </div>
-      <div className="coach-actions">
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * chess.com-style footer buttons with a 3D bottom shadow:
+ *  - start position: big green "Start Review";
+ *  - move-by-move: gray "Best" / "Retry" + big green "Next";
+ *  - exploring: "Show solution" (retry) + green "Back to game".
+ */
+export function CoachActions(props: CoachPanelProps) {
+  const { analysis, exploring } = props;
+  if (exploring) {
+    const retry = exploring.retry;
+    return (
+      <div className="gr-actions">
         {retry && retry.status !== 'correct' ? (
-          <button type="button" className="btn" onClick={() => props.onPlayBestLine(0)}>★ Show solution</button>
+          <button type="button" className="gr-btn gr-btn-gray" onClick={() => props.onPlayBestLine(0)}>
+            <IconStar /> Show solution
+          </button>
         ) : null}
-        <button type="button" className="btn primary" onClick={props.onBackToGame}>↩ Back to game</button>
+        <button type="button" className="gr-btn gr-btn-green" onClick={props.onBackToGame}>
+          <IconBack /> Back to game
+        </button>
       </div>
+    );
+  }
+  if (!analysis) {
+    return (
+      <div className="gr-actions">
+        <button type="button" className="gr-btn gr-btn-green gr-btn-xl" onClick={props.onNext}>
+          Start Review
+        </button>
+      </div>
+    );
+  }
+  const retryable = RETRYABLE.has(analysis.classification);
+  return (
+    <div className="gr-actions">
+      {props.bestLine.length > 0 ? (
+        <button
+          type="button"
+          className={`gr-btn gr-btn-gray${props.showBest ? ' on' : ''}`}
+          onClick={props.onToggleBest}
+          aria-pressed={props.showBest}
+          title={props.showBest ? 'Hide best line' : 'Show best line'}
+        >
+          <IconStar /> Best
+        </button>
+      ) : null}
+      {retryable ? (
+        <button type="button" className="gr-btn gr-btn-gray" onClick={props.onRetry} title="Retry this move">
+          <IconRetry /> Retry
+        </button>
+      ) : null}
+      {!props.isLastPly ? (
+        <button type="button" className="gr-btn gr-btn-green gr-btn-next" onClick={props.onNext}>
+          Next <IconChevronRight size={22} />
+        </button>
+      ) : null}
     </div>
   );
 }
 
-function scoreClass(score: PositionEval['lines'][number]['score'] | undefined): string {
+/**
+ * Drop a leading "<SAN> is a mistake." / "<SAN> is a book move (Opening)." / "<SAN> is the best move."
+ * sentence: the headline above already says it. Informative sentences ("is the only legal move",
+ * "is checkmate!") are kept.
+ */
+const RESTATEMENT =
+  /^(?:a |an |the )?(?:book move|excellent move|good move|best move|great move|brilliant|inaccuracy|mistake|blunder|miss|excellent|good|best)\b[^.!]*[.!]\s*/i;
+function stripHeadline(text: string, san: string, phrase: string): string {
+  const head = `${san} ${phrase}`;
+  if (text.toLowerCase().startsWith(head.toLowerCase())) {
+    const m = /^[.!]\s*/.exec(text.slice(head.length));
+    if (m) return text.slice(head.length + m[0].length);
+  }
+  const prefix = `${san} is `;
+  if (!text.startsWith(prefix)) return text;
+  const m = RESTATEMENT.exec(text.slice(prefix.length));
+  return m ? text.slice(prefix.length + m[0].length) : text;
+}
+
+function scoreClass(score: Sc): string {
   if (!score) return 'even';
-  const v = score.type === 'mate' ? score.value : score.value;
+  const v = score.value;
   if (score.type === 'mate' && v === 0) return 'even';
   return v > 0 ? 'white-adv' : v < 0 ? 'black-adv' : 'even';
 }
