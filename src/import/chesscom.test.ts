@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   buildPgnFromCallback,
   fetchGameByUrl,
+  setWwwProxyAvailable,
   fetchRecentGames,
   parseGameUrl,
   type CallbackResponse,
@@ -160,5 +161,30 @@ describe('fetchGameByUrl', () => {
   it('gives a friendly error when the game does not exist', async () => {
     mockFetch({});
     await expect(fetchGameByUrl('https://www.chess.com/game/live/42424242')).rejects.toThrow(/not found.*paste it instead/);
+  });
+});
+
+describe('fetchGameByUrl without the dev proxy (static build)', () => {
+  const id = '189190879706';
+  const arch = (u: string, m: string) => `https://api.chess.com/pub/player/${u}/games/2026/${m}`;
+  afterEach(() => {
+    setWwwProxyAvailable(undefined);
+    globalThis.localStorage?.removeItem?.('game-review:username');
+  });
+
+  it('searches the hinted players\' archives and never calls www.chess.com', async () => {
+    setWwwProxyAvailable(false);
+    const calls = mockFetch({
+      [arch('hikaru', '12')]: { games: [archiveGame] },
+    });
+    const game = await fetchGameByUrl(`https://www.chess.com/game/live/${id}`, { players: ['Hikaru'], endTime: 1796865655 });
+    expect(game.pgn).toBe(archiveGame.pgn);
+    expect(calls.every((c: string) => !c.includes('chesscom-www'))).toBe(true);
+  });
+
+  it('explains what to do when there is no username to search', async () => {
+    setWwwProxyAvailable(false);
+    mockFetch({});
+    await expect(fetchGameByUrl(`https://www.chess.com/game/live/${id}`)).rejects.toThrow(/set your chess.com username/);
   });
 });

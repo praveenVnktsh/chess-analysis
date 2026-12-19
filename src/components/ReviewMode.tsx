@@ -148,7 +148,9 @@ export function ReviewMode({ active }: Props) {
     let stale = false;
     (async () => {
       try {
-        const text = pgn ?? (await fetchGameByUrl(url!)).pgn;
+        const players = (params.get('players') ?? '').split(',').filter(Boolean);
+        const end = Number(params.get('end')) || undefined;
+        const text = pgn ?? (await fetchGameByUrl(url!, { players, endTime: end })).pgn;
         if (!stale) await startReviewRef.current(parsePgn(text));
       } catch (e) {
         if (!stale) setError(e instanceof Error ? e.message : String(e));

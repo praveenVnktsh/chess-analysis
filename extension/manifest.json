@@ -3,7 +3,7 @@
   "name": "Chess Coach – Open Review",
   "short_name": "Chess Coach",
   "version": "0.1.0",
-  "description": "Open the chess.com game you are looking at in your local Chess Coach game review.",
+  "description": "Open the chess.com game you are looking at in Chess Coach's game review.",
   "icons": {
     "16": "icons/icon16.png",
     "32": "icons/icon32.png",
@@ -24,8 +24,14 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://www.chess.com/*", "https://chess.com/*"],
-      "js": ["src/url.js", "src/content.js"],
+      "matches": [
+        "https://www.chess.com/*",
+        "https://chess.com/*"
+      ],
+      "js": [
+        "src/url.js",
+        "src/content.js"
+      ],
       "run_at": "document_idle"
     }
   ],
@@ -33,5 +39,13 @@
     "page": "options.html",
     "open_in_tab": false
   },
-  "permissions": ["storage", "contextMenus", "activeTab"]
+  "permissions": [
+    "storage",
+    "contextMenus",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://www.chess.com/*",
+    "https://api.chess.com/*"
+  ]
 }

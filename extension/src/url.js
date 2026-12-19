@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var DEFAULT_APP_URL = 'http://localhost:5175';
+  var DEFAULT_APP_URL = 'https://praveenvnktsh.github.io/chess-analysis';
   var CHESS_HOST = /^(www\.)?chess\.com$/i;
 
   /**
@@ -84,12 +84,23 @@
     return s.endsWith('/') ? s.slice(0, -1) : s;
   }
 
-  /** App URL that opens a review of the given chess.com game (or the app home if gameUrl is null). */
-  function buildReviewUrl(appUrl, gameUrl) {
+  /**
+   * App URL that opens a review of the given chess.com game (or the app home if gameUrl is null).
+   * extra (optional): { pgn, players: string[], endTime } fetched by the extension. A PGN makes the
+   * app skip chess.com lookups entirely; players/endTime help it search the public archives.
+   */
+  function buildReviewUrl(appUrl, gameUrl, extra) {
     var base = normalizeAppUrl(appUrl) || DEFAULT_APP_URL;
     var u = new URL(base + '/');
     var canon = gameUrl ? canonicalGameUrl(gameUrl) : null;
-    if (canon) u.searchParams.set('url', canon);
+    if (canon) {
+      u.searchParams.set('url', canon);
+      if (extra && extra.pgn) u.searchParams.set('pgn', extra.pgn);
+      else {
+        if (extra && extra.players && extra.players.length) u.searchParams.set('players', extra.players.join(','));
+        if (extra && extra.endTime) u.searchParams.set('end', String(extra.endTime));
+      }
+    }
     return u.toString();
   }
 

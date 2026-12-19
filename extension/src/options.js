@@ -15,7 +15,7 @@
   function save(value) {
     var norm = U.normalizeAppUrl(value);
     if (!norm) {
-      show('Enter an http:// or https:// address, e.g. http://localhost:5175', 'err');
+      show('Enter an http:// or https:// address, e.g. https://praveenvnktsh.github.io/chess-analysis or http://localhost:5175', 'err');
       return;
     }
     S.setAppUrl(norm).then(

@@ -46,6 +46,8 @@ const chessComProxy: Record<string, ProxyOptions> = {
 
 // https://vite.dev/config/
 export default defineConfig({
+  // GitHub Pages serves the app under /<repo>/; the deploy workflow sets BASE_PATH.
+  base: process.env.BASE_PATH || '/',
   plugins: [react()],
   server: { proxy: chessComProxy },
   preview: { proxy: chessComProxy },

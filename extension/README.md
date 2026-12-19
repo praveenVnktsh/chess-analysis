@@ -19,14 +19,14 @@ is and the app works out whether it is live or daily).
 
 ## Install
 
-1. Start the app from the repository root: `npm run dev` (it serves on http://localhost:5175).
+1. Use the deployed app (default), or start it locally with `npm run dev` and set its address in the options.
    The app must be running for the review tab to load.
 2. Open `chrome://extensions`, turn on **Developer mode** (top right).
 3. Click **Load unpacked** and select this `extension/` folder.
 4. Optional: pin the extension to the toolbar.
 
 If the app runs somewhere else, open the extension's **Details → Extension options** and set the
-app URL (default `http://localhost:5175`). It is stored in `chrome.storage.sync`.
+app URL (default `https://praveenvnktsh.github.io/chess-analysis`; use `http://localhost:5175` for a local dev server). It is stored in `chrome.storage.sync`.
 
 After editing files here, press the reload button on the extension's card in `chrome://extensions`
 and reload any open chess.com tabs.

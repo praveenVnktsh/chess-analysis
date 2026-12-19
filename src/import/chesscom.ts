@@ -308,14 +308,102 @@ export function summaryFromCallback(cb: CallbackResponse, url: string): ChessCom
   };
 }
 
-/** Load a single chess.com game (with full PGN) from its URL. */
-export async function fetchGameByUrl(url: string): Promise<ChessComGameSummary> {
+export interface GameUrlHints {
+  /** chess.com usernames that may have played the game (e.g. passed by the extension). */
+  players?: string[];
+  /** Game end time (unix seconds), narrows the archive months to search. */
+  endTime?: number;
+}
+
+/**
+ * The www.chess.com callback endpoint is not CORS-enabled: in a browser it is only reachable
+ * through the dev-server proxy. Static builds (GitHub Pages) don't have one.
+ */
+let wwwProxyOverride: boolean | undefined;
+export function setWwwProxyAvailable(v: boolean | undefined): void {
+  wwwProxyOverride = v;
+}
+function hasWwwProxy(): boolean {
+  if (wwwProxyOverride !== undefined) return wwwProxyOverride;
+  return typeof window === 'undefined' || !!import.meta.env?.DEV;
+}
+
+/** The user's own chess.com username from Settings, if set (static builds search their archive). */
+function savedUsername(): string | undefined {
+  try {
+    const u = typeof localStorage !== 'undefined' ? localStorage.getItem('game-review:username') : null;
+    return u && u.trim() ? u.trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+async function findInArchives(
+  id: string,
+  usernames: string[],
+  endTime: number | undefined,
+): Promise<ChessComGameSummary | undefined> {
+  const suffix = `/${id}`;
+  const months = endTime ? monthsAround(endTime) : recentMonths(3);
+  for (const user of usernames) {
+    for (const [y, m] of months) {
+      let games: ApiArchiveGame[];
+      try {
+        games = await fetchArchive(archiveUrl(user, y, m));
+      } catch {
+        continue;
+      }
+      const found = games.find((g) => g.url.replace(/[/?#]+$/, '').endsWith(suffix));
+      if (found && found.pgn) return mapArchiveGame(found);
+    }
+  }
+  return undefined;
+}
+
+function recentMonths(n: number): Array<[number, number]> {
+  const d = new Date();
+  const out: Array<[number, number]> = [];
+  for (let k = 0; k < n; k++) {
+    const idx = d.getUTCFullYear() * 12 + d.getUTCMonth() - k;
+    out.push([Math.floor(idx / 12), (idx % 12) + 1]);
+  }
+  return out;
+}
+
+function uniqueLower(names: Array<string | undefined>): string[] {
+  return Array.from(new Set(names.filter((u): u is string => !!u && u.trim().length > 0).map((u) => u.trim().toLowerCase())));
+}
+
+/**
+ * Load a single chess.com game (with full PGN) from its URL.
+ * With the dev-server proxy the game's players are looked up on www.chess.com first; a static
+ * build (e.g. GitHub Pages) cannot reach that endpoint, so it searches the public archives of
+ * the hinted players and the user's saved username instead.
+ */
+export async function fetchGameByUrl(url: string, hints: GameUrlHints = {}): Promise<ChessComGameSummary> {
   const ref = parseGameUrl(url);
+
+  if (!hasWwwProxy()) {
+    const users = uniqueLower([...(hints.players ?? []), savedUsername()]);
+    if (users.length === 0) {
+      throw new Error(
+        'To open a game link, set your chess.com username in Settings (or use the Chrome extension). You can also pick the game from the Username tab or paste its PGN.',
+      );
+    }
+    const found = await findInArchives(ref.id, users, hints.endTime);
+    if (found) return found;
+    throw new Error(
+      `Couldn't find game ${ref.id} in the recent games of ${users.join(', ')}. Use the Username tab, the Chrome extension, or paste the PGN (Share → PGN on chess.com).`,
+    );
+  }
+
   let cb: CallbackResponse;
   let kind: GameKind;
   try {
     ({ data: cb, kind } = await fetchCallback(ref));
   } catch (e) {
+    const found = await findInArchives(ref.id, uniqueLower([...(hints.players ?? []), savedUsername()]), hints.endTime);
+    if (found) return found;
     const msg = e instanceof Error ? e.message : String(e);
     throw new Error(`${msg} If this keeps happening, copy the PGN from chess.com (Share → PGN) and paste it instead.`);
   }
@@ -325,26 +413,11 @@ export async function fetchGameByUrl(url: string): Promise<ChessComGameSummary> 
     throw new Error('That game is still in progress. Review it once it has finished.');
   }
   const h = game.pgnHeaders ?? {};
-  const usernames = Array.from(new Set(
-    [h.White, h.Black, cb.players?.top?.username, cb.players?.bottom?.username]
-      .filter((u): u is string => typeof u === 'string' && u.length > 0)
-      .map((u) => u.toLowerCase()),
-  ));
-  const suffix = `/${ref.id}`;
+  const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
+  const usernames = uniqueLower([str(h.White), str(h.Black), cb.players?.top?.username, cb.players?.bottom?.username]);
   for (const user of usernames) {
-    let fetchedAny = false;
-    for (const [y, m] of monthsAround(game.endTime)) {
-      let games: ApiArchiveGame[];
-      try {
-        games = await fetchArchive(archiveUrl(user, y, m));
-      } catch {
-        continue;
-      }
-      fetchedAny = true;
-      const found = games.find((g) => g.url.replace(/[/?#]+$/, '').endsWith(suffix));
-      if (found && found.pgn) return mapArchiveGame(found);
-    }
-    if (fetchedAny) break; // one player's archive is enough; else try the opponent's
+    const found = await findInArchives(ref.id, [user], game.endTime);
+    if (found) return found;
   }
   try {
     return summaryFromCallback(cb, canonicalUrl(resolved));

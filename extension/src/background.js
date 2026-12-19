@@ -1,9 +1,15 @@
 // Service worker: toolbar button, context menu, and "open review" requests from the content script.
 import './url.js';
 import './settings.js';
+import './fetchGame.js';
 
 const U = globalThis.ChessCoachUrl;
 const S = globalThis.ChessCoachSettings;
+const F = globalThis.ChessCoachFetch;
+
+function withTimeout(p, ms, fallback) {
+  return Promise.race([p, new Promise((r) => setTimeout(() => r(fallback), ms))]);
+}
 
 const MENU_LINK = 'chess-coach-review-link';
 const MENU_PAGE = 'chess-coach-review-page';
@@ -18,7 +24,9 @@ const CHESS_PAGES = CHESS_HOSTS.map((h) => h + '/*');
 /** Open the app for a chess.com game URL (or the app home when the URL is not a game). */
 async function openReview(gameUrl, openerTab) {
   const appUrl = await S.getAppUrl();
-  const url = U.buildReviewUrl(appUrl, gameUrl);
+  // Fetch the full PGN here (extensions aren't bound by CORS) so the app needs no server.
+  const extra = U.parseChessComGame(gameUrl) ? await withTimeout(F.resolveGame(gameUrl), 8000, null) : null;
+  const url = U.buildReviewUrl(appUrl, gameUrl, extra);
   const props = { url };
   if (openerTab && typeof openerTab.id === 'number' && openerTab.id >= 0) {
     props.openerTabId = openerTab.id;
