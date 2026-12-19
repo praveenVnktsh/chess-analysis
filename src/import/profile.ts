@@ -3,16 +3,7 @@
 // In the dev server it goes through the /chesscom-api proxy (see vite.config.ts), because
 // Cloudflare sometimes rejects localhost browser requests without CORS headers.
 
-import { CHESSCOM_API_BASE } from './chesscom';
-
-function profileApiBase(): string {
-  const inBrowser = typeof window !== 'undefined';
-  if (inBrowser && import.meta.env?.DEV) {
-    const base = (import.meta.env.BASE_URL ?? '/').replace(/\/?$/, '/');
-    return `${base}chesscom-api/pub`;
-  }
-  return CHESSCOM_API_BASE;
-}
+import { chessComApiBase as profileApiBase } from './chesscom';
 
 export interface PlayerProfile {
   avatar?: string;
@@ -29,7 +20,7 @@ const STORAGE_PREFIX = 'chesscom-profile:';
 const USERNAME_RE = /^[A-Za-z0-9_-]{3,25}$/;
 
 /** Names the app itself uses for local / AI players; never looked up on chess.com. */
-const LOCAL_NAMES = new Set(['you', 'maia', 'white', 'black', 'stockfish', 'computer', 'engine', 'anonymous', '?']);
+const LOCAL_NAMES = new Set(['you', 'white', 'black', 'stockfish', 'computer', 'engine', 'anonymous', '?']);
 
 /** True when `name` could plausibly be a chess.com account worth looking up. */
 export function isLookupableUsername(name: string | undefined | null): name is string {

@@ -12,7 +12,7 @@ function GearIcon() {
   );
 }
 
-/** Sidebar gear popover for the shared settings: your rating, the coach's rating and the eval bar (persisted). */
+/** Sidebar gear popover for the persisted settings: your chess.com username and the eval bar. */
 export function SettingsMenu() {
   const [settings, update] = useSettings();
   const [open, setOpen] = useState(false);
@@ -32,22 +32,6 @@ export function SettingsMenu() {
     };
   }, [open]);
 
-  const row = (label: string, key: 'userElo' | 'coachElo', min: number, max: number, help: string) => (
-    <label className="sm-row" title={help}>
-      <span className="sm-label">{label}</span>
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={50}
-        value={settings[key]}
-        onChange={(e) => update({ [key]: Number(e.target.value) })}
-        aria-label={label}
-      />
-      <span className="setup-val">{settings[key]}</span>
-    </label>
-  );
-
   return (
     <div className="settings-menu" ref={ref}>
       <button
@@ -55,7 +39,7 @@ export function SettingsMenu() {
         className={`side-nav-btn sm-btn${open ? ' active' : ''}`}
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        title={`Settings — You ${settings.userElo} · Coach ${settings.coachElo}`}
+        title={settings.username ? `Settings — ${settings.username}` : 'Settings'}
       >
         <GearIcon />
         <span>Settings</span>
@@ -63,8 +47,18 @@ export function SettingsMenu() {
       {open ? (
         <div className="sm-pop" role="dialog" aria-label="Settings">
           <div className="sm-title">Settings</div>
-          {row('Your rating', 'userElo', 600, 2500, 'Used to show how likely your moves are at your level')}
-          {row('Coach rating', 'coachElo', 1100, 2500, 'Rating of the human-like coach (Maia) suggestions')}
+          <label className="sm-row">
+            <span className="sm-label">My chess.com username</span>
+            <input
+              className="text-input"
+              type="text"
+              value={settings.username}
+              placeholder="e.g. hikaru"
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => update({ username: e.target.value })}
+            />
+          </label>
           <label className="sm-toggle" title="Show the Stockfish evaluation bar">
             <span className="sm-label">Eval bar</span>
             <input
@@ -74,7 +68,7 @@ export function SettingsMenu() {
             />
             <span className="sm-switch" aria-hidden />
           </label>
-          <p className="hint">Maia ratings are on the Lichess scale, which does not map exactly onto chess.com ratings.</p>
+          <p className="hint">Your games open with your side at the bottom, and your own key moments are highlighted.</p>
         </div>
       ) : null}
     </div>

@@ -1,0 +1,11 @@
+{
+  "name": "chess-coach-extension",
+  "private": true,
+  "type": "module",
+  "description": "Not published. `main` points at the tests so that `node --test extension` (run from the repo root) runs them.",
+  "main": "test/url_test.mjs",
+  "scripts": {
+    "test": "node --test test/",
+    "icons": "node scripts/make-icons.mjs"
+  }
+}

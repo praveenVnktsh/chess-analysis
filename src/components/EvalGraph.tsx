@@ -9,6 +9,9 @@ interface Props {
   review: GameReview;
   ply: number;
   onSelect: (ply: number) => void;
+  /** Plies of key moments: drawn as bigger dots; clicking one calls `onSelectMoment`. */
+  moments?: number[];
+  onSelectMoment?: (ply: number) => void;
 }
 
 const MARKED: Classification[] = ['brilliant', 'great', 'miss', 'mistake', 'blunder'];
@@ -16,7 +19,8 @@ const W = 600;
 const H = 90;
 
 /** Area chart of White's winning chances over the game. Click to jump to a ply. */
-export function EvalGraph({ review, ply, onSelect }: Props) {
+export function EvalGraph({ review, ply, onSelect, moments, onSelectMoment }: Props) {
+  const momentSet = useMemo(() => new Set(moments ?? []), [moments]);
   const svgRef = useRef<SVGSVGElement>(null);
   const [hover, setHover] = useState<number | null>(null);
   const total = review.moves.length;
@@ -71,15 +75,21 @@ export function EvalGraph({ review, ply, onSelect }: Props) {
       {/* dots drawn in HTML so they stay round despite the non-uniform SVG scaling */}
       <div className="gr-eg-dots">
         {review.moves.map((m, i) => {
-          if (!MARKED.includes(m.classification)) return null;
+          const isMoment = momentSet.has(i + 1);
+          if (!isMoment && !MARKED.includes(m.classification)) return null;
           const p = points[i + 1];
           return (
             <span
               key={i}
-              className="gr-eg-dot"
-              title={`${m.move.san} — ${classificationLabel(m.classification)}`}
+              className={`gr-eg-dot${isMoment ? ' gr-eg-dot-km' : ''}`}
+              title={`${isMoment ? 'Key moment: ' : ''}${m.move.san} — ${classificationLabel(m.classification)}`}
               style={{ left: `${(p.x / W) * 100}%`, top: `${(p.y / H) * 100}%`, background: classificationColor(m.classification) }}
-              onClick={() => onSelect(i + 1)}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isMoment && onSelectMoment) onSelectMoment(i + 1);
+                else onSelect(i + 1);
+              }}
+              data-ply={i + 1}
             />
           );
         })}

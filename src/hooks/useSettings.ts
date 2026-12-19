@@ -1,49 +1,41 @@
 import { useCallback, useEffect, useState } from 'react';
 
-/** App-wide user preferences, persisted to localStorage. Shared by Play and Review modes. */
+/** App-wide user preferences, persisted to localStorage. */
 export interface Settings {
-  /** The user's own rating (used to condition human-like models on "your level"). */
-  userElo: number;
-  /** Rating of the human-like coach / "strong human move" suggestions. */
-  coachElo: number;
   /** Show the Stockfish evaluation bar next to the board. */
   showEvalBar: boolean;
-  /** Play mode: rating of the Maia opponent. */
-  opponentElo: number;
-  /** Play mode: how Maia picks its move ('sample' = human-like, 'best' = its most likely move). */
-  maiaPick: 'sample' | 'best';
-  /** Play mode: sampling temperature (1 = human move distribution, lower = more predictable). */
-  maiaTemperature: number;
+  /**
+   * Your chess.com username ('' = not set). Used to put your side at the bottom of the board
+   * and to tell which key moments are yours.
+   */
+  username: string;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  userElo: 1100,
-  coachElo: 1800,
   showEvalBar: true,
-  opponentElo: 1800,
-  maiaPick: 'sample',
-  maiaTemperature: 1,
+  username: '',
 };
 const KEY = 'chess-coach:settings';
+/** The username lives under the key the Load panel already uses, so both stay in sync. */
+export const USERNAME_KEY = 'game-review:username';
 const EVENT = 'chess-coach:settings-changed';
 
 function read(): Settings {
+  let showEvalBar = DEFAULT_SETTINGS.showEvalBar;
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return DEFAULT_SETTINGS;
-    const v = JSON.parse(raw) as Partial<Settings>;
-    return {
-      userElo: Number.isFinite(v.userElo) ? Number(v.userElo) : DEFAULT_SETTINGS.userElo,
-      coachElo: Number.isFinite(v.coachElo) ? Number(v.coachElo) : DEFAULT_SETTINGS.coachElo,
-      showEvalBar: typeof v.showEvalBar === 'boolean' ? v.showEvalBar : DEFAULT_SETTINGS.showEvalBar,
-      opponentElo: Number.isFinite(v.opponentElo) ? Number(v.opponentElo) : DEFAULT_SETTINGS.opponentElo,
-      maiaPick: v.maiaPick === 'best' || v.maiaPick === 'sample' ? v.maiaPick : DEFAULT_SETTINGS.maiaPick,
-      maiaTemperature:
-        Number.isFinite(v.maiaTemperature) && Number(v.maiaTemperature) > 0 ? Number(v.maiaTemperature) : DEFAULT_SETTINGS.maiaTemperature,
-    };
+    const v = raw ? (JSON.parse(raw) as Partial<Settings>) : {};
+    if (typeof v.showEvalBar === 'boolean') showEvalBar = v.showEvalBar;
   } catch {
-    return DEFAULT_SETTINGS;
+    // corrupt settings: keep the defaults
   }
+  const username = (localStorage.getItem(USERNAME_KEY) ?? '').trim();
+  return { showEvalBar, username };
+}
+
+/** True when `name` is the configured username (case-insensitive). */
+export function isMe(settings: Settings, name: string | undefined): boolean {
+  return !!settings.username && !!name && name.trim().toLowerCase() === settings.username.toLowerCase();
 }
 
 /** Read/update persisted settings; every component using this hook stays in sync. */
@@ -62,8 +54,11 @@ export function useSettings(): [Settings, (patch: Partial<Settings>) => void] {
 
   const update = useCallback((patch: Partial<Settings>) => {
     const next = { ...read(), ...patch };
-    localStorage.setItem(KEY, JSON.stringify(next));
-    setSettings(next);
+    localStorage.setItem(KEY, JSON.stringify({ showEvalBar: next.showEvalBar }));
+    const u = next.username.trim();
+    if (u) localStorage.setItem(USERNAME_KEY, u);
+    else localStorage.removeItem(USERNAME_KEY);
+    setSettings({ ...next, username: u });
     window.dispatchEvent(new Event(EVENT));
   }, []);
 

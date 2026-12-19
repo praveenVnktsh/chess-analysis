@@ -42,7 +42,7 @@ describe('isLookupableUsername', () => {
     expect(isLookupableUsername('Hikaru')).toBe(true);
     expect(isLookupableUsername('Ramon19690')).toBe(true);
     expect(isLookupableUsername('a-b_c')).toBe(true);
-    expect(isLookupableUsername('Maia')).toBe(false);
+    expect(isLookupableUsername('Stockfish')).toBe(false);
     expect(isLookupableUsername('You')).toBe(false);
     expect(isLookupableUsername('Magnus Carlsen')).toBe(false);
     expect(isLookupableUsername('ab')).toBe(false);
@@ -139,7 +139,7 @@ describe('fetchPlayerProfile', () => {
     expect(await fetchPlayerProfile('flaky')).toEqual({});
     expect(await fetchPlayerProfile('flaky')).toEqual({});
     expect(fetchMock).toHaveBeenCalledTimes(3);
-    expect(await fetchPlayerProfile('Maia')).toEqual({});
+    expect(await fetchPlayerProfile('Stockfish')).toEqual({});
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

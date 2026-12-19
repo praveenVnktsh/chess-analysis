@@ -2,10 +2,24 @@ import { Chess, DEFAULT_POSITION } from 'chess.js';
 import type { ChessComGameSummary } from '../types';
 import { decodeTcn } from './tcn';
 
-/** chess.com public API (CORS-enabled, called directly from the browser). */
+/** chess.com public API (CORS-enabled; the dev server proxies it, see chessComApiBase). */
 export const CHESSCOM_API_BASE = 'https://api.chess.com/pub';
 /** www.chess.com is not CORS-enabled; reached through the Vite dev/preview proxy. */
 export const CHESSCOM_WWW_PROXY = '/chesscom-www';
+
+/**
+ * Base URL for api.chess.com calls. In the dev server it goes through the /chesscom-api proxy
+ * (see vite.config.ts): Cloudflare sometimes answers localhost browser requests with a 403 and
+ * no CORS header, which shows up as console errors and failed archive lookups.
+ */
+export function chessComApiBase(): string {
+  const inBrowser = typeof window !== 'undefined';
+  if (inBrowser && import.meta.env?.DEV) {
+    const base = (import.meta.env.BASE_URL ?? '/').replace(/\/?$/, '/');
+    return `${base}chesscom-api/pub`;
+  }
+  return CHESSCOM_API_BASE;
+}
 
 /* ------------------------------------------------------------------ */
 /* Raw API shapes                                                      */
@@ -122,7 +136,7 @@ function isAnalyzable(g: ApiArchiveGame): boolean {
 }
 
 function archiveUrl(username: string, year: number, month: number): string {
-  return `${CHESSCOM_API_BASE}/player/${encodeURIComponent(username)}/games/${year}/${String(month).padStart(2, '0')}`;
+  return `${chessComApiBase()}/player/${encodeURIComponent(username)}/games/${year}/${String(month).padStart(2, '0')}`;
 }
 
 async function fetchArchive(url: string): Promise<ApiArchiveGame[]> {
@@ -140,7 +154,7 @@ export async function fetchRecentGames(username: string, months = 2): Promise<Ch
   if (!user) throw new Error('Please enter a chess.com username.');
   if (!/^[a-z0-9_-]+$/.test(user)) throw new Error('That does not look like a valid chess.com username.');
   const { archives = [] } = await getJson<{ archives?: string[] }>(
-    `${CHESSCOM_API_BASE}/player/${encodeURIComponent(user)}/games/archives`,
+    `${chessComApiBase()}/player/${encodeURIComponent(user)}/games/archives`,
     `No chess.com player named "${user}" was found.`,
   );
   if (archives.length === 0) return [];

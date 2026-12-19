@@ -220,13 +220,6 @@
   font-weight: 700;
   color: #7c7a76;
 }
-.gr-bubble-human:empty {
-  display: none;
-}
-.gr-bubble .maia-status {
-  color: #5d5a55;
-  margin: 4px 0;
-}
 .gr-mono {
   font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
@@ -289,100 +282,6 @@
 .gr-var-mv.var-mv.active {
   background: #81b64c;
   color: #fff;
-}
-
-/* ---------- strong human move (Maia), inside the white bubble ---------- */
-.gr-human {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid #e6e5e2;
-  font-size: 15px;
-}
-.gr-human-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 15px;
-  font-weight: 800;
-  color: #8a4fbf;
-  white-space: nowrap;
-}
-.gr-maia-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #b066e6;
-  flex: 0 0 auto;
-}
-.gr-human-elo {
-  color: #8b8987;
-  font-weight: 600;
-  text-transform: none;
-  letter-spacing: 0;
-}
-.gr-human-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: 16px;
-}
-.gr-human-top b {
-  font-weight: 800;
-}
-.gr-prob-chip {
-  padding: 1px 7px;
-  border-radius: 10px;
-  background: #efe3f9;
-  color: #6f35a3;
-  font-size: 13px;
-  font-weight: 800;
-}
-.gr-human-muted {
-  color: #7c7a76;
-  font-size: 14px;
-}
-.gr-human-likely {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-top: 2px;
-}
-.gr-hl-label {
-  font-size: 14px;
-  color: #5d5a55;
-}
-.gr-hl-row {
-  display: grid;
-  grid-template-columns: 66px 1fr 42px;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-}
-.gr-hl-elo {
-  color: #7c7a76;
-  font-weight: 600;
-}
-.gr-hl-bar {
-  height: 7px;
-  border-radius: 4px;
-  background: #ecebe8;
-  overflow: hidden;
-}
-.gr-hl-fill {
-  display: block;
-  height: 100%;
-  background: #b066e6;
-  border-radius: 4px;
-}
-.gr-hl-pct {
-  text-align: right;
-  font-weight: 800;
-  color: #312e2b;
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- buttons (3D bottom shadow) ---------- */
@@ -786,4 +685,429 @@
 /* Stacked layout (panel under the board): the panel has no fixed height, so cap the list. */
 @media (max-width: 999px) {
   .gr-move-list { max-height: 320px; flex: 0 0 auto; }
+}
+
+/* ---------- key moments ---------- */
+.gr-km {
+  margin: 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+}
+.gr-km-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gr-km-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+}
+.gr-km-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: #3c3a37;
+  color: #c3c2bf;
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+}
+.gr-km-filter {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #c3c2bf;
+  cursor: pointer;
+  user-select: none;
+}
+.gr-km-filter input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.gr-km-switch {
+  position: relative;
+  width: 30px;
+  height: 17px;
+  border-radius: 9px;
+  background: #4b4946;
+  transition: background-color 0.12s ease;
+}
+.gr-km-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.12s ease;
+}
+.gr-km-filter input:checked + .gr-km-switch {
+  background: #81b64c;
+}
+.gr-km-filter input:checked + .gr-km-switch::after {
+  transform: translateX(13px);
+}
+.gr-km-filter input:focus-visible + .gr-km-switch {
+  outline: 2px solid #81b64c;
+  outline-offset: 2px;
+}
+.gr-km-empty {
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #1f1e1b;
+  color: #989795;
+  font-size: 14px;
+}
+.gr-km-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.gr-km-card {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) 48px 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: #312e2b;
+  box-shadow: 0 2px 0 #1f1e1b;
+  color: #e3e2df;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.gr-km-card:hover {
+  background: #3c3a37;
+}
+.gr-km-card.active {
+  background: #484644;
+  box-shadow: inset 3px 0 0 #81b64c, 0 2px 0 #1f1e1b;
+}
+.gr-km-move {
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.gr-km-sum {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #c3c2bf;
+}
+.gr-km-swing {
+  height: 7px;
+  border-radius: 4px;
+  background: #1f1e1b;
+  overflow: hidden;
+}
+.gr-km-bar {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+.gr-km-pts {
+  text-align: right;
+  font-weight: 800;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.gr-km.compact .gr-km-card {
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.gr-km.compact .gr-km-list {
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+/* key-moment bubble */
+.gr-km-step {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #8b8987;
+  margin-bottom: 4px;
+}
+.gr-km-step span {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 700;
+}
+.gr-km-summary {
+  font-weight: 600;
+}
+.gr-km-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e6e5e2;
+}
+.gr-km-cmp-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+}
+.gr-km-cmp-label {
+  width: 56px;
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #8b8987;
+}
+.gr-km-cmp-move {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.gr-km-cmp-row.best {
+  color: #5d8a2e;
+}
+.gr-km-delta {
+  margin-top: 8px;
+  font-size: 14px;
+  color: #5d5a55;
+}
+.gr-km-wc {
+  color: #8b8987;
+}
+
+/* key-moment dots on the eval graph */
+.gr-eg-dot.gr-eg-dot-km {
+  width: 15px;
+  height: 15px;
+  margin: -7.5px 0 0 -7.5px;
+  border-width: 2px;
+  z-index: 1;
+}
+.gr-eg-dot.gr-eg-dot-km:hover {
+  transform: scale(1.2);
+}
+
+/* key moments marked in the move list */
+.gr-move-list .gr-mv.km .gr-san {
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.35);
+  text-underline-offset: 3px;
+}
+
+/* ---------- best line stepper ---------- */
+.gr-line {
+  margin: 0 20px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #1f1e1b;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+}
+.gr-line.on {
+  box-shadow: inset 0 0 0 1px #81b64c;
+}
+.gr-line-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gr-line-tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 6px;
+  background: #312e2b;
+}
+.gr-line-tab {
+  border: 0;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: transparent;
+  color: #989795;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.gr-line-tab:hover:not(:disabled) {
+  color: #fff;
+}
+.gr-line-tab.sel {
+  background: #484644;
+  color: #fff;
+}
+.gr-line-tab:disabled {
+  cursor: default;
+}
+.gr-line-from {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #8b8987;
+  font-size: 13px;
+}
+.gr-line .gr-eval-chip {
+  font-size: 13px;
+  min-width: 42px;
+}
+.gr-line-moves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 4px;
+}
+.gr-line-tok {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.gr-line-num {
+  color: #8b8987;
+  font-size: 13px;
+  font-weight: 700;
+  margin-left: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.gr-pv-mv.seen {
+  background: #2f3b25;
+  color: #c9dfb2;
+}
+.gr-pv-mv.active {
+  background: #81b64c;
+  color: #fff;
+}
+.gr-line-ctrl {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.gr-line-btn,
+.gr-line-show,
+.gr-line-exit {
+  height: 32px;
+  border: 0;
+  border-radius: 5px;
+  background: #3c3a37;
+  color: #e3e2df;
+  box-shadow: 0 2px 0 #2a2826;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.gr-line-btn {
+  width: 40px;
+}
+.gr-line-btn:disabled,
+.gr-line-show:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.gr-line-btn:hover:not(:disabled),
+.gr-line-show:hover:not(:disabled),
+.gr-line-exit:hover {
+  background: #4b4946;
+  color: #fff;
+}
+.gr-line-show {
+  padding: 0 14px;
+  background: #4c6a2e;
+  color: #fff;
+  box-shadow: 0 2px 0 #354d1f;
+}
+.gr-line-show:hover:not(:disabled) {
+  background: #5d8237;
+}
+.gr-line-pos {
+  min-width: 44px;
+  text-align: center;
+  color: #989795;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.gr-line-exit {
+  margin-left: auto;
+  padding: 0 12px;
+}
+
+/* ---------- mode tabs (key moments / all moves) ---------- */
+.gr-mode-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 8px 20px 0;
+  padding: 3px;
+  border-radius: 8px;
+  background: #1f1e1b;
+}
+.gr-mode-tab {
+  flex: 1 1 0;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #989795;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.gr-mode-tab:hover:not(:disabled) {
+  color: #fff;
+}
+.gr-mode-tab.sel {
+  background: #3c3a37;
+  color: #fff;
+}
+.gr-mode-tab:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ---------- report footer ---------- */
+.gr-report-cta {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.gr-link-btn {
+  align-self: center;
+  border: 0;
+  background: transparent;
+  color: #c3c2bf;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+.gr-link-btn:hover {
+  color: #fff;
 }

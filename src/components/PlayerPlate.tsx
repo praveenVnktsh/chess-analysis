@@ -53,7 +53,7 @@ function usePlayerProfile(name: string, enabled: boolean): PlayerProfile {
 }
 
 function isAiName(name: string) {
-  return /\b(maia|stockfish|engine|computer|bot)\b/i.test(name);
+  return /\b(stockfish|engine|computer|bot)\b/i.test(name);
 }
 
 /** Original neutral silhouette avatar. */
@@ -67,7 +67,7 @@ function DefaultAvatar() {
   );
 }
 
-/** Original robot-knight glyph for AI opponents (Maia). */
+/** Original robot-knight glyph for engine/bot opponents. */
 function AiAvatar() {
   return (
     <svg viewBox="0 0 40 40" className="pp-avatar-svg" aria-hidden>

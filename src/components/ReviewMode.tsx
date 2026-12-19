@@ -26,22 +26,13 @@ const QUICK_DEPTH = 10;
 
 class CancelledError extends Error {}
 
-/** A game handed over from another mode (e.g. Play → "Review this game"). `id` changes per request. */
-export interface ReviewRequest {
-  id: number;
-  pgn: string;
-  orientation?: 'white' | 'black';
-}
-
 interface Props {
-  /** False while another mode is shown: keyboard navigation is disabled. */
+  /** False while the review is hidden: keyboard navigation is disabled. */
   active: boolean;
-  /** When this changes, the given game is analysed and reviewed immediately. */
-  request?: ReviewRequest | null;
 }
 
 /** Review mode: load a game, analyse it with Stockfish, then step through the review. */
-export function ReviewMode({ active, request }: Props) {
+export function ReviewMode({ active }: Props) {
   const [phase, setPhase] = useState<Phase>({ kind: 'load' });
   const [depth, setDepth] = useState<number>(() => Number(localStorage.getItem(DEPTH_KEY)) || 18);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
@@ -169,28 +160,8 @@ export function ReviewMode({ active, request }: Props) {
     };
   }, []);
 
-  // Games handed over from Play mode.
-  const [requestOrientation, setRequestOrientation] = useState<{ pgn: string; orientation: 'white' | 'black' } | null>(null);
-  const handledRequest = useRef<number | null>(null);
-  useEffect(() => {
-    if (!request || handledRequest.current === request.id) return;
-    handledRequest.current = request.id;
-    let game: ParsedGame;
-    try {
-      game = parsePgn(request.pgn);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      setPhase({ kind: 'load' });
-      return;
-    }
-    setRequestOrientation(request.orientation ? { pgn: game.pgn, orientation: request.orientation } : null);
-    void startReview(game);
-  }, [request, startReview]);
-
   let orientation: 'white' | 'black' = 'white';
-  if (phase.kind === 'review' && requestOrientation && phase.review.game.pgn === requestOrientation.pgn) {
-    orientation = requestOrientation.orientation;
-  } else if (phase.kind === 'review') {
+  if (phase.kind === 'review') {
     const me = (localStorage.getItem(USER_KEY) ?? '').toLowerCase();
     if (me && phase.review.game.headers.black?.toLowerCase() === me) orientation = 'black';
   }

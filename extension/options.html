@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Chess Coach – Options</title>
+  <style>
+    body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; margin: 16px; min-width: 380px; color: #1f2330; }
+    h1 { font-size: 16px; margin: 0 0 12px; }
+    label { display: block; font-weight: 600; margin-bottom: 4px; }
+    .row { display: flex; gap: 8px; }
+    input { flex: 1; padding: 6px 8px; font: inherit; border: 1px solid #b9bed0; border-radius: 6px; }
+    button { padding: 6px 12px; font: inherit; border-radius: 6px; border: 1px solid #3b4261; background: #24283b; color: #fff; cursor: pointer; }
+    button.secondary { background: #fff; color: #24283b; }
+    .hint { color: #5a6075; font-size: 12px; margin-top: 6px; }
+    #status { min-height: 1.4em; margin-top: 8px; font-size: 13px; }
+    #status.err { color: #b3261e; } #status.ok { color: #1e7b34; }
+    code { background: #eef0f6; padding: 0 3px; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <h1>Chess Coach – Open Review</h1>
+  <form id="form">
+    <label for="appUrl">Chess Coach app URL</label>
+    <div class="row">
+      <input id="appUrl" type="text" spellcheck="false" autocomplete="off" placeholder="http://localhost:5175">
+      <button type="submit">Save</button>
+      <button type="button" class="secondary" id="reset">Default</button>
+    </div>
+    <div class="hint">Where the app is running (start it with <code>npm run dev</code>). Games open as <code>&lt;app URL&gt;/?url=&lt;chess.com game link&gt;</code>.</div>
+    <div id="status" role="status"></div>
+  </form>
+  <script src="src/url.js"></script>
+  <script src="src/settings.js"></script>
+  <script src="src/options.js"></script>
+</body>
+</html>

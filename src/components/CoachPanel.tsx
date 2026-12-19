@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { KeyMoment } from '../analysis/keyMoments';
 import type { Classification, MoveAnalysis, Opening, PositionEval } from '../types';
 import { ClassificationIcon } from './ClassificationIcon';
 import { CLASSIFICATION_PHRASE, classificationColor } from './classificationMeta';
@@ -16,28 +17,33 @@ export interface CoachPanelProps {
   opening?: Opening;
   gameResult: string;
   isLastPly: boolean;
-  /** SAN of the engine's best line from the position before the current move. */
-  bestLine: string[];
-  showBest: boolean;
-  onToggleBest: () => void;
-  onPlayBestLine: (uptoIndex: number) => void;
+  /** Is there something for the green "Next" button to go to? */
+  hasNext: boolean;
+  /** Label of the green button (default "Next"). */
+  nextLabel?: string;
+  /** Enter the best-line stepper for the current move (shown when available). */
+  onShowBestLine?: () => void;
   onRetry: () => void;
   onNext: () => void;
-  /** Exploration state (user moves off the game line). */
+  /** Reveal the answer of a retry. */
+  onShowSolution: () => void;
+  /** Exploration state (user moves off the game line, or stepping through a line). */
   exploring: null | {
     sans: string[];
     evaluation: PositionEval | null;
     loading: boolean;
     bestLine: string[];
     retry?: { target: string; status: 'waiting' | 'correct' | 'wrong'; tried?: string };
+    /** Set while stepping through the best / played line. */
+    line?: { kind: 'best' | 'played'; text: string; score?: PositionEval['lines'][number]['score']; from?: string };
   };
   onBackToGame: () => void;
-  /** SLOT: "Strong human move" (Maia) section for the current move, rendered under the coach text. */
-  humanSlot?: ReactNode;
+  /** Set when the current move is a key moment being reviewed. */
+  moment?: { km: KeyMoment; index: number; total: number; player?: string };
   /**
    * Where the action buttons go.
-   *  - 'auto' (default): Best / Retry / Next (and explore buttons) under the coach row; at the start
-   *    position no button, because the panel footer shows the big "Start Review" button.
+   *  - 'auto' (default): buttons under the coach row; none at the start position (the footer has the
+   *    big green button there).
    *  - 'inline': like auto, plus the big green "Start Review" under the bubble at the start position.
    *  - 'none': no buttons; the caller renders <CoachActions {...sameProps}/> wherever it wants.
    */
@@ -87,6 +93,17 @@ export function CoachPanel(props: CoachPanelProps) {
     );
   }
 
+  if (props.moment && props.moment.km.ply === analysis.move.ply) {
+    return (
+      <div className="gr-coach">
+        <CoachRow>
+          <MomentBubble analysis={analysis} moment={props.moment} />
+        </CoachRow>
+        {actions}
+      </div>
+    );
+  }
+
   const c = analysis.classification;
   const color = classificationColor(c);
   const isBestish =
@@ -113,25 +130,65 @@ export function CoachPanel(props: CoachPanelProps) {
             <EvalChip score={analysis.evalBefore.lines[0]?.score} />
           </div>
         ) : null}
-        {/* ---- SLOT: Strong human move (Maia) — see StrongHumanMove.tsx ---- */}
-        {props.humanSlot ? <div className="gr-bubble-human">{props.humanSlot}</div> : null}
         {props.isLastPly && props.gameResult && props.gameResult !== '*' ? (
           <div className="gr-bubble-result">Game over · {props.gameResult}</div>
         ) : null}
       </CoachRow>
-      {props.showBest && props.bestLine.length > 0 ? (
-        <div className="gr-best-line">
-          <span className="gr-bl-label">Best line</span>
-          {props.bestLine.map((s, i) => (
-            <button type="button" key={i} className="gr-pv-mv" onClick={() => props.onPlayBestLine(i)}>
-              {s}
-            </button>
-          ))}
-        </div>
-      ) : null}
       {actions}
     </div>
   );
+}
+
+/** Key-moment bubble: headline, what was played vs the best move, eval before / after. */
+function MomentBubble({ analysis, moment }: { analysis: MoveAnalysis; moment: NonNullable<CoachPanelProps['moment']> }) {
+  const { km } = moment;
+  const color = classificationColor(km.classification);
+  const good = km.kind === 'good-find';
+  const sameAsBest = analysis.bestMoveUci === analysis.move.uci || !km.bestMoveSan;
+  return (
+    <>
+      <div className="gr-km-step">
+        Key moment {moment.index + 1} of {moment.total}
+        {moment.player ? <span> · {moment.player}</span> : null}
+      </div>
+      <div className="gr-bubble-head" style={{ color }}>
+        <ClassificationIcon classification={km.classification} size={26} />
+        <span className="gr-headline">
+          {km.moveLabel} {km.san}
+        </span>
+      </div>
+      <div className="gr-bubble-text gr-km-summary">{capitalize(km.summary)}.</div>
+      <div className="gr-km-compare">
+        <div className="gr-km-cmp-row played" style={{ color: good ? color : undefined }}>
+          <span className="gr-km-cmp-label">Played</span>
+          <span className="gr-km-cmp-move">
+            <ClassificationIcon classification={km.classification} size={18} /> <b>{km.san}</b>
+          </span>
+          <EvalChip score={analysis.evalAfter.lines[0]?.score} />
+        </div>
+        {!sameAsBest ? (
+          <div className="gr-km-cmp-row best">
+            <span className="gr-km-cmp-label">Best</span>
+            <span className="gr-km-cmp-move">
+              <ClassificationIcon classification="best" size={18} /> <b>{km.bestMoveSan}</b>
+            </span>
+            <EvalChip score={analysis.evalBefore.lines[0]?.score} />
+          </div>
+        ) : null}
+      </div>
+      <div className="gr-km-delta">
+        Eval <b>{formatScore(analysis.evalBefore.lines[0]?.score)}</b> → <b>{formatScore(analysis.evalAfter.lines[0]?.score)}</b>
+        <span className="gr-km-wc">
+          {' '}
+          · {km.color === 'w' ? 'White' : 'Black'}&apos;s winning chances {Math.round(km.winChanceBefore)}% → {Math.round(km.winChanceAfter)}%
+        </span>
+      </div>
+    </>
+  );
+}
+
+function capitalize(t: string): string {
+  return t ? t[0].toUpperCase() + t.slice(1) : t;
 }
 
 function CoachRow({ children }: { children: ReactNode }) {
@@ -164,6 +221,10 @@ function ExploreBubble({ exploring }: { exploring: NonNullable<CoachPanelProps['
       title = 'Find a better move';
       text = 'Drag a piece to try a different move in this position.';
     }
+  } else if (exploring.line) {
+    title = exploring.line.kind === 'best' ? 'Best line' : 'Played line';
+    text = exploring.line.text || (exploring.line.from ? `Starting ${exploring.line.from}.` : 'Start of the line.');
+    titleCls = exploring.line.kind === 'best' ? 'best' : null;
   } else {
     title = 'Exploring';
     text = exploring.sans.length ? `Your line: ${exploring.sans.join(' ')}` : 'Drag pieces to explore.';
@@ -173,10 +234,12 @@ function ExploreBubble({ exploring }: { exploring: NonNullable<CoachPanelProps['
       <div className="gr-bubble-head" style={titleCls ? { color: classificationColor(titleCls) } : undefined}>
         {titleCls ? <ClassificationIcon classification={titleCls} size={26} /> : null}
         <span className="gr-headline">{title}</span>
-        {!retry || retry.status === 'correct' ? <EvalChip score={score} loading={exploring.loading} /> : null}
+        {!retry || retry.status === 'correct' ? (
+          <EvalChip score={exploring.line?.score ?? score} loading={exploring.loading && !exploring.line?.score} />
+        ) : null}
       </div>
       <div className="gr-bubble-text">{text}</div>
-      {!retry && exploring.bestLine.length > 0 ? (
+      {!retry && !exploring.line && exploring.bestLine.length > 0 ? (
         <div className="gr-bubble-engine">
           <span className="gr-bl-label">Engine{exploring.loading ? ' (thinking…)' : ''}:</span>
           <span className="gr-mono">{exploring.bestLine.slice(0, 8).join(' ')}</span>
@@ -189,7 +252,7 @@ function ExploreBubble({ exploring }: { exploring: NonNullable<CoachPanelProps['
 /**
  * chess.com-style footer buttons with a 3D bottom shadow:
  *  - start position: big green "Start Review";
- *  - move-by-move: gray "Best" / "Retry" + big green "Next";
+ *  - move-by-move: gray "Best line" / "Retry" + big green "Next";
  *  - exploring: "Show solution" (retry) + green "Back to game".
  */
 export function CoachActions(props: CoachPanelProps) {
@@ -199,7 +262,7 @@ export function CoachActions(props: CoachPanelProps) {
     return (
       <div className="gr-actions">
         {retry && retry.status !== 'correct' ? (
-          <button type="button" className="gr-btn gr-btn-gray" onClick={() => props.onPlayBestLine(0)}>
+          <button type="button" className="gr-btn gr-btn-gray" onClick={props.onShowSolution}>
             <IconStar /> Show solution
           </button>
         ) : null}
@@ -213,7 +276,7 @@ export function CoachActions(props: CoachPanelProps) {
     return (
       <div className="gr-actions">
         <button type="button" className="gr-btn gr-btn-green gr-btn-xl" onClick={props.onNext}>
-          Start Review
+          {props.nextLabel ?? 'Start Review'}
         </button>
       </div>
     );
@@ -221,15 +284,9 @@ export function CoachActions(props: CoachPanelProps) {
   const retryable = RETRYABLE.has(analysis.classification);
   return (
     <div className="gr-actions">
-      {props.bestLine.length > 0 ? (
-        <button
-          type="button"
-          className={`gr-btn gr-btn-gray${props.showBest ? ' on' : ''}`}
-          onClick={props.onToggleBest}
-          aria-pressed={props.showBest}
-          title={props.showBest ? 'Hide best line' : 'Show best line'}
-        >
-          <IconStar /> Best
+      {props.onShowBestLine ? (
+        <button type="button" className="gr-btn gr-btn-gray" onClick={props.onShowBestLine} title="Step through the best line on the board">
+          <IconStar /> Best line
         </button>
       ) : null}
       {retryable ? (
@@ -237,9 +294,9 @@ export function CoachActions(props: CoachPanelProps) {
           <IconRetry /> Retry
         </button>
       ) : null}
-      {!props.isLastPly ? (
+      {props.hasNext ? (
         <button type="button" className="gr-btn gr-btn-green gr-btn-next" onClick={props.onNext}>
-          Next <IconChevronRight size={22} />
+          {props.nextLabel ?? 'Next'} <IconChevronRight size={22} />
         </button>
       ) : null}
     </div>

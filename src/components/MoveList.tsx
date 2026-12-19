@@ -9,13 +9,16 @@ interface Props {
   ply: number;
   onSelect: (ply: number) => void;
   /** Moves of the explored side line, shown under the move it branches from. */
-  variation?: { base: number; sans: string[]; activeIndex: number; onSelect: (index: number) => void } | null;
+  variation?: { base: number; sans: string[]; activeIndex: number; label?: string; onSelect: (index: number) => void } | null;
+  /** Plies of key moments (marked in the list). */
+  marks?: number[];
 }
 
 const SHOW_ICON = new Set(['brilliant', 'great', 'best', 'book', 'inaccuracy', 'mistake', 'miss', 'blunder', 'excellent', 'good', 'forced']);
 
 /** Two-column move list with classification icons; auto-scrolls to the current move. */
-export function MoveList({ moves, ply, onSelect, variation }: Props) {
+export function MoveList({ moves, ply, onSelect, variation, marks }: Props) {
+  const marked = new Set(marks ?? []);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -32,7 +35,7 @@ export function MoveList({ moves, ply, onSelect, variation }: Props) {
       else if (top + el.offsetHeight > box.scrollTop + box.clientHeight - 8) box.scrollTop = top + el.offsetHeight - box.clientHeight + 40;
     };
     ensureVisible();
-    // The list shrinks when content above it grows (e.g. the coach bubble once Maia answers): keep the move in view.
+    // The list shrinks when content above it grows (e.g. the coach bubble or best-line box): keep the move in view.
     if (typeof ResizeObserver === 'undefined') return;
     let lastH = box.clientHeight;
     const ro = new ResizeObserver(() => {
@@ -60,7 +63,12 @@ export function MoveList({ moves, ply, onSelect, variation }: Props) {
     const p = m.move.ply;
     const active = !variation && p === ply;
     return (
-      <button type="button" className={`mv gr-mv${active ? ' active' : ''}${variation && p === variation.base ? ' branch' : ''}`} onClick={() => onSelect(p)}>
+      <button
+        type="button"
+        className={`mv gr-mv${active ? ' active' : ''}${variation && p === variation.base ? ' branch' : ''}${marked.has(p) ? ' km' : ''}`}
+        onClick={() => onSelect(p)}
+        title={marked.has(p) ? 'Key moment' : undefined}
+      >
         {SHOW_ICON.has(m.classification) ? <ClassificationIcon classification={m.classification} size={18} /> : null}
         <span className="gr-san">{m.move.san}</span>
       </button>
@@ -93,7 +101,7 @@ export function MoveList({ moves, ply, onSelect, variation }: Props) {
 function VariationLine({ variation }: { variation: NonNullable<Props['variation']> }) {
   return (
     <div className="gr-variation">
-      <span className="gr-var-label">Exploring:</span>
+      <span className="gr-var-label">{variation.label ?? 'Exploring:'}</span>
       {variation.sans.map((s, i) => (
         <button
           type="button"

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Chess Coach: knight with a magnifying glass. Original artwork for this extension. -->
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="#24283b"/>
+  <!-- knight (facing left) -->
+  <path fill="#f3f4f8" d="M26 108H86V100C86 96 83 93 80 92C88 77 90 60 83 46C78 35 69 28 58 25L55 13L48 24C42 25 36 29 32 35L17 57C15 61 17 65 21 66L28 67C31 67 34 65 36 63C40 59 45 58 50 58C48 67 40 75 37 83C36 86 34 89 33 91C29 92 26 96 26 100Z"/>
+  <path d="M60 32C70 38 76 48 77 62" stroke="#24283b" stroke-width="3" fill="none" stroke-linecap="round" opacity=".35"/>
+  <circle cx="42" cy="40" r="3.8" fill="#24283b"/>
+  <!-- magnifier -->
+  <circle cx="88" cy="86" r="18" fill="#24283b" stroke="#f5b942" stroke-width="7.5"/>
+  <circle cx="88" cy="86" r="11" fill="#f5b942" fill-opacity=".2"/>
+  <path d="M101 99l11 11" stroke="#f5b942" stroke-width="10" stroke-linecap="round"/>
+</svg>
